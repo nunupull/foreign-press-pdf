@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="popup.css">
+  <title>外刊精读 PDF</title>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <img src="icons/icon-48.png" alt="" width="32" height="32">
+      <h1>外刊精读 PDF</h1>
+    </header>
+    <button class="primary" id="generate" disabled>将当前文章加入队列</button>
+    <p id="notice" class="notice" role="status" hidden></p>
+
+    <section class="queue" aria-labelledby="queue-title">
+      <div class="queue-heading">
+        <h2 id="queue-title">生成队列</h2>
+        <span id="count"></span>
+      </div>
+      <p id="empty">还没有任务。打开一篇英文文章即可添加。</p>
+      <ul id="jobs" aria-label="任务"></ul>
+    </section>
+
+    <footer>
+      <button class="link" id="check">检查本机连接</button>
+      <p id="connection" class="notice" role="status" hidden></p>
+    </footer>
+  </main>
+  <script src="popup.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+:root {
+  color-scheme: light;
+  font: 13px/1.55 system-ui, "Segoe UI", "Microsoft YaHei", sans-serif;
+  color: #203444;
+  background: #f5f8fa;
+  --ink: #203444;
+  --muted: #506475;
+  --line: #dbe5ec;
+  --accent: #2c536c;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { width: 372px; margin: 0; }
+main { padding: 16px; }
+.masthead { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 16px; letter-spacing: .015em; }
+h2 { font-size: 13px; }
+button { font: inherit; cursor: pointer; }
+button[disabled] { cursor: default; }
+button:focus-visible { outline: 2px solid #285b7d; outline-offset: 3px; }
+
+.primary {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: #fff;
+  background: var(--accent);
+  font-weight: 650;
+}
+.primary:hover:not([disabled]) { background: #20465e; }
+.primary[disabled] { color: #546575; background: #e3eaf0; }
+
+.queue { margin-top: 15px; }
+.queue-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+#count, #empty, .notice { color: var(--muted); font-size: 12px; }
+#count { font-variant-numeric: tabular-nums; }
+#empty { padding: 9px 0; }
+#jobs { display: grid; gap: 6px; max-height: 340px; overflow: auto; margin: 0; padding: 0 3px 0 0; list-style: none; }
+.job { padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
+.job h3 { color: var(--ink); font-size: 13px; font-weight: 630; overflow-wrap: anywhere; }
+.job .media { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+.job .detail { margin-top: 3px; color: #375970; font-size: 12px; overflow-wrap: anywhere; }
+.job[data-state="done"] .detail { color: #2a6548; }
+.job[data-state="error"] .detail, .notice[data-error="true"] { color: #9b352d; }
+progress { display: block; width: 100%; height: 5px; margin-top: 6px; accent-color: var(--accent); }
+.actions { display: flex; gap: 12px; margin-top: 4px; align-items: center; }
+.link { padding: 3px 1px; border: 0; background: transparent; color: var(--accent); font-size: 12px; }
+.link:hover:not([disabled]) { text-decoration: underline; }
+.link[disabled] { color: var(--muted); }
+footer { border-top: 1px solid var(--line); margin-top: 11px; padding-top: 6px; }
+.notice { margin-top: 6px; }

@@ -1,0 +1,351 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{reading}[2026/11/13 bilingual reading handout]
+\RequirePackage{iftex}
+\ifXeTeX\else
+  \PackageError{reading}{Compile this project with XeLaTeX}{Select XeLaTeX in your editor.}
+  \expandafter\endinput
+\fi
+
+\RequirePackage{xeCJK}
+\RequirePackage[a4paper,left=14mm,right=14mm,top=19.9mm,bottom=16.8mm]{geometry}
+\RequirePackage{xcolor,graphicx,eso-pic,paracol,lettrine,pifont,fix-cm}
+\RequirePackage{ragged2e}
+\RequirePackage{hyperref}
+
+% Replace these faces here if you have the original typefaces.
+\setmainfont{SourceSerifPro-Regular.otf}[
+  BoldFont=SourceSerifPro-Semibold.otf,
+  ItalicFont=texgyretermes-italic.otf,
+  BoldItalicFont=texgyretermes-bolditalic.otf]
+\setsansfont{texgyreheros-regular.otf}[
+  BoldFont=texgyreheros-bold.otf,
+  ItalicFont=texgyreheros-italic.otf,
+  BoldItalicFont=texgyreheros-bolditalic.otf]
+\newfontfamily\ReadingIPAfont{CharisSIL-Regular.ttf}
+\setCJKmainfont{FandolSong-Regular.otf}[
+  BoldFont=FandolSong-Bold.otf,ItalicFont=FandolKai-Regular.otf]
+\setCJKsansfont{FandolHei-Regular.otf}[BoldFont=FandolHei-Bold.otf]
+
+\definecolor{ReadingRed}{HTML}{B52219}
+\definecolor{ReadingKicker}{HTML}{D21A10}
+\definecolor{ReadingRuleRed}{HTML}{A60000}
+\definecolor{ReadingHeader}{HTML}{C7D8E2}
+\definecolor{ReadingCard}{HTML}{F1F5F8}
+\definecolor{ReadingBlue}{HTML}{104E8B}
+\definecolor{ReadingExampleBlue}{HTML}{00688B}
+\definecolor{ReadingSyn}{HTML}{458B00}
+\definecolor{ReadingGloss}{HTML}{696969}
+\definecolor{ReadingAnnex}{HTML}{354369}
+\definecolor{ReadingSky}{HTML}{3D9DF4}
+\definecolor{ReadingViolet}{HTML}{956FE7}
+\definecolor{ReadingGreen}{HTML}{1C7231}
+\definecolor{ReadingOrange}{HTML}{E37012}
+\definecolor{ReadingPink}{HTML}{E66D72}
+\definecolor{ReadingYellow}{HTML}{FFF0A6}
+
+\hypersetup{hidelinks,unicode,pdfdisplaydoctitle}
+\pagestyle{empty}
+\raggedbottom
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\columnsep}{2mm}
+% (210 mm - 28 mm - 2 mm) × .5444 ≈ 98 mm and 82 mm.
+\columnratio{0.544444}
+\footnotelayout{c}
+\hbadness=2500
+\widowpenalty=3500
+\clubpenalty=3500
+\emergencystretch=1.15em
+
+\newif\ifReadingInAnalysis
+\newcounter{ReadingParagraph}
+\renewcommand{\thefootnote}{%
+  \ifcase\value{footnote}\or *\or \textdagger\or \textdaggerdbl%
+  \or \textsection\or \textparagraph\or ||\or **\or \textdagger\textdagger%
+  \or \textdaggerdbl\textdaggerdbl\else\arabic{footnote}\fi}
+
+\newcommand*{\ReadingSource}{}
+\newcommand*{\ReadingSection}{}
+\newcommand*{\ReadingDate}{}
+\newcommand*{\ReadingSeries}{}
+\newcommand*{\ReadingCredit}{}
+\newcommand*{\ReadingCount}{}
+\newcommand*{\ReadingIssue}{}
+
+\NewDocumentCommand{\ReadingSetup}{m m m m m m m}{%
+  \renewcommand*{\ReadingSource}{#1}%
+  \renewcommand*{\ReadingSection}{#2}%
+  \renewcommand*{\ReadingDate}{#3}%
+  \renewcommand*{\ReadingSeries}{#4}%
+  \renewcommand*{\ReadingCredit}{#5}%
+  \renewcommand*{\ReadingCount}{#6}%
+  \renewcommand*{\ReadingIssue}{#7}%
+}
+
+% Page coordinates are measured from the top left of the sheet.
+\newcommand{\ReadingAt}[3]{%
+  \AtPageUpperLeft{\put(\LenToUnit{#1},\LenToUnit{-#2}){#3}}%
+}
+\AddToShipoutPictureBG{%
+  \ifReadingInAnalysis\else
+    \ReadingAt{12mm}{16.6mm}{%
+      \textcolor{ReadingHeader}{\rule{186mm}{7.4mm}}}%
+    \ReadingAt{14mm}{18.05mm}{\rule{98mm}{.45bp}}%
+  \fi
+}
+\AddToShipoutPictureFG{%
+  \ifReadingInAnalysis
+    \ReadingAt{105mm}{9mm}{\makebox[0pt][c]{%
+      \sffamily\fontsize{9bp}{10bp}\selectfont\ReadingSeries}}%
+    \ReadingAt{19mm}{288mm}{\ReadingFooterText{\raggedright}{\ReadingSeries}}%
+    \ReadingAt{109mm}{288mm}{\ReadingFooterText{\raggedleft}{\ReadingCredit}}%
+  \else
+    \ReadingAt{14mm}{14.2mm}{\makebox[182mm][s]{%
+      \sffamily\bfseries\fontsize{10bp}{11bp}\selectfont
+      \ReadingSource\hfill\ReadingSection}}%
+    \ReadingAt{14mm}{288.8mm}{\ReadingFooterText{\raggedright}{%
+      \ReadingSeries\ifx\ReadingDate\empty\else\enspace\ReadingDate\fi}}%
+    \ReadingAt{114mm}{288.8mm}{\ReadingFooterText{\raggedleft}{\ReadingCredit}}%
+    \ReadingAt{105mm}{288.8mm}{\makebox[0pt][c]{%
+      \rmfamily\bfseries\fontsize{8bp}{9bp}\selectfont - \thepage\ -}}%
+  \fi
+}
+\newcommand{\ReadingFooterText}[2]{%
+  \parbox[b]{82mm}{#1\sffamily\fontsize{7.2bp}{8bp}\selectfont #2}%
+}
+
+\makeatletter
+\renewcommand\footnoterule{%
+  \kern-3bp\hrule width .40\columnwidth height .45bp\kern 2.55bp%
+}
+\long\def\@makefntext#1{%
+  \parindent=0pt\relax
+  \hangindent=7.5bp\relax
+  \noindent\hb@xt@7.5bp{\@makefnmark\hss}#1%
+}
+\makeatother
+\setlength{\skip\footins}{10bp plus 2bp minus 1bp}
+\setlength{\footnotesep}{8.5bp}
+
+\NewDocumentCommand{\Key}{m}{\textcolor{ReadingRed}{\textbf{#1}}}
+\NewDocumentCommand{\Word}{m}{\textcolor{ReadingBlue}{\textbf{#1}}}
+\NewDocumentCommand{\IPA}{m}{{\ReadingIPAfont #1}}
+\NewDocumentCommand{\SynLabel}{m}{%
+  \begingroup\setlength{\fboxsep}{.3bp}\setlength{\fboxrule}{.25bp}%
+  \textcolor{ReadingSyn}{\fbox{\sffamily\fontsize{6.6bp}{7bp}\selectfont #1}}%
+  \endgroup
+}
+\NewDocumentCommand{\Syn}{m}{\SynLabel{SYN}\,\Word{#1}}
+\NewDocumentCommand{\Opp}{m}{\SynLabel{OPPO}\,\Word{#1}}
+\NewDocumentCommand{\Example}{m m}{%
+  \textcolor{ReadingExampleBlue}{\sffamily #1}%
+  \if\relax\detokenize{#2}\relax\else
+    \enspace{\textcolor{ReadingGloss}{\sffamily\fontsize{6.4bp}{9bp}\selectfont #2}}%
+  \fi
+}
+\NewDocumentCommand{\ReadingFootnote}{m}{%
+  \textcolor{ReadingRed}{\footnote{\normalcolor\fontsize{8bp}{9.5bp}\selectfont #1}}%
+}
+
+% One background and accent rule per vocabulary entry.
+\NewDocumentCommand{\VocabCard}{+m}{%
+  \par\nointerlineskip
+  \begingroup
+    \setlength{\fboxsep}{0pt}%
+    \noindent\colorbox{ReadingCard}{%
+      \hbox{%
+        {\color{ReadingRuleRed}\vrule width 1bp}%
+        \kern 1.8bp
+        \vbox{\hsize=\dimexpr\linewidth-4.6bp\relax
+          \normalfont\fontsize{8bp}{10.1bp}\selectfont
+          \parindent=0pt\relax
+          \RaggedRight
+          \kern 1.4bp\relax
+          \noindent\strut #1\strut\par
+          \kern .7bp\relax
+        }%
+        \kern 1.8bp
+      }%
+    }\par
+  \endgroup
+  \vskip 1.8bp\relax
+}
+\NewDocumentCommand{\Vocab}{m m m +m}{%
+  \VocabCard{\Word{#1}%
+    \if\relax\detokenize{#2}\relax\else\ \IPA{/#2/}\fi
+    \if\relax\detokenize{#3}\relax\else\ \textit{#3}\fi
+    \if\relax\detokenize{#4}\relax\else\ #4\fi}%
+}
+
+\NewDocumentCommand{\ReadingMetadata}{}{%
+  \VocabCard{%
+    \ifx\ReadingCount\empty\else
+      \ReadingCount\ words%
+      \ifx\ReadingSource\empty\ifx\ReadingSection\empty
+        \ifx\ReadingIssue\empty\ifx\ReadingDate\empty\else\newline\fi
+        \else\newline\fi
+      \else\newline\fi\else\newline\fi
+    \fi
+    \ifx\ReadingSource\empty\else 选自 \ReadingSource\fi
+    \ifx\ReadingIssue\empty
+      \ifx\ReadingDate\empty\else\enspace\ReadingDate\fi
+    \else
+      \enspace\ReadingIssue\ 期%
+    \fi
+    \ifx\ReadingSection\empty\else
+      \enspace「\textcolor{ReadingKicker}{\sffamily\ReadingSection}」%
+    \fi
+  }%
+}
+
+\NewDocumentCommand{\ReadingHeading}{m m m m m m}{%
+  \vspace*{-8bp}%
+  \noindent
+  \begin{minipage}[t]{\linewidth}%
+    \vspace{0pt}%
+    \if\relax\detokenize{#1}\relax\else
+      {\sffamily\bfseries\fontsize{10bp}{12bp}\selectfont
+        \textcolor{ReadingKicker}{#1}\par}\vskip 2bp
+    \fi
+    {\bfseries\fontsize{14.4bp}{17bp}\selectfont #2\par}%
+    \if\relax\detokenize{#3}\relax\else
+      \vskip 1bp{\fontsize{14bp}{17bp}\selectfont #3\par}%
+    \fi
+  \end{minipage}%
+  \par
+  \if\relax\detokenize{#4}\relax\else
+    \vskip 12bp{\bfseries\fontsize{11bp}{16bp}\selectfont #4\par}%
+  \fi
+  \if\relax\detokenize{#5}\relax\else
+    {\fontsize{10bp}{13bp}\selectfont #5\par}\vskip 2bp
+  \fi
+  \if\relax\detokenize{#6}\relax\else
+    \vskip 2.5bp\noindent
+    \includegraphics[width=\linewidth,height=55.2mm,keepaspectratio]{#6}\par
+  \fi
+}
+\NewDocumentCommand{\ReadingCaption}{m}{%
+  {\sffamily\bfseries\fontsize{9.5bp}{12bp}\selectfont
+    \textcolor{ReadingKicker}{#1}\par}%
+}
+
+\NewDocumentEnvironment{ReadingColumns}{}{%
+  \setcounter{ReadingParagraph}{0}%
+  \begin{paracol}{2}%
+}{\end{paracol}}
+\newcommand{\ReadingLeft}{\switchcolumn[0]}
+\newcommand{\ReadingRight}{\switchcolumn[1]}
+\newcommand{\ReadingAlign}{\switchcolumn[0]*}
+\newcommand{\ReadingNotesStart}{\par\addvspace{12bp}}
+
+\NewDocumentCommand{\ReadingParagraph}{m +m}{%
+  \par\nointerlineskip\stepcounter{ReadingParagraph}\addvspace{19bp}%
+  \begingroup
+    \normalfont\fontsize{12bp}{31.5bp}\selectfont
+    \ifnum\value{ReadingParagraph}=1
+      \if\relax\detokenize{#1}\relax\else
+        \renewcommand{\LettrineFontHook}{\normalfont}%
+        \lettrine[lines=2,lhang=0,lraise=0,loversize=.08,
+          findent=.08em,nindent=.08em]{#1}{}%
+      \fi
+    \else
+      \noindent\llap{\raisebox{.6ex}{\fontsize{6.4bp}{7bp}\selectfont
+        \arabic{ReadingParagraph}}\hspace{3bp}}%
+    \fi
+    \ifnum\value{ReadingParagraph}=1\relax
+      \if\relax\detokenize{#1}\relax\noindent\fi
+    \fi
+    #2\par
+  \endgroup
+}
+\NewDocumentCommand{\ReadingTranslation}{+m}{%
+  \par\addvspace{4bp}%
+  {\normalfont\fontsize{9bp}{17bp}\selectfont\noindent #1\par}%
+}
+\NewDocumentCommand{\ReadingSubheading}{m}{%
+  \par\addvspace{15bp}%
+  {\sffamily\bfseries\fontsize{11.7bp}{14bp}\selectfont
+    \textcolor{ReadingRed}{#1}\par}%
+  \nobreak
+}
+\NewDocumentCommand{\VocabGap}{m}{\par\addvspace{#1}}
+
+\newcommand{\ReadingReviewPanel}[4]{%
+  \begingroup
+  \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{.7bp}%
+  \fcolorbox{#1}{#2}{%
+    \begin{minipage}[t]{\dimexpr\linewidth-2\fboxrule\relax}%
+      \colorbox{#1}{\parbox{\dimexpr\linewidth-11bp\relax}{%
+        \hspace{5.5bp}\rule[-4bp]{0pt}{14bp}%
+        \color{white}\sffamily\fontsize{9bp}{10bp}\selectfont #3}%
+        \hspace{11bp}}%
+      \par\smallskip
+      \noindent\hspace{5.5bp}\begin{minipage}{\dimexpr\linewidth-11bp\relax}%
+        \normalfont\fontsize{9bp}{13bp}\selectfont #4\par
+      \end{minipage}\par\smallskip
+    \end{minipage}}%
+  \endgroup
+}
+\NewDocumentCommand{\ReadingReview}{+m +m}{%
+  \par\addvspace{10bp}\noindent
+  \if\relax\detokenize{#1}\relax
+    \ReadingReviewPanel{ReadingGreen}{green!4}{写作练习}{#2}%
+  \else\if\relax\detokenize{#2}\relax
+    \ReadingReviewPanel{ReadingRuleRed}{red!4}{全文逻辑梳理}{#1}%
+  \else
+    \begin{minipage}[t]{98mm}\vspace{0pt}%
+      \ReadingReviewPanel{ReadingRuleRed}{red!4}{全文逻辑梳理}{#1}%
+    \end{minipage}\hfill
+    \begin{minipage}[t]{82mm}\vspace{0pt}%
+      \ReadingReviewPanel{ReadingGreen}{green!4}{写作练习}{#2}%
+    \end{minipage}%
+  \fi\fi
+  \par
+}
+\NewDocumentCommand{\ReadingDiagram}{m}{%
+  \par\addvspace{10bp}%
+  {\centering
+    \includegraphics[width=\linewidth,height=65mm,keepaspectratio]{#1}\par}%
+}
+
+\NewDocumentCommand{\AnalysisMain}{m}{\textbf{#1}}
+\NewDocumentCommand{\AnalysisBlue}{m}{\textcolor{ReadingSky}{#1}}
+\NewDocumentCommand{\AnalysisPurple}{m}{\textcolor{ReadingViolet}{#1}}
+\NewDocumentCommand{\AnalysisGreen}{m}{\textcolor{ReadingGreen}{#1}}
+\NewDocumentCommand{\AnalysisOrange}{m}{\textcolor{ReadingOrange}{#1}}
+\NewDocumentCommand{\AnalysisPink}{m}{\textcolor{ReadingPink}{#1}}
+\NewDocumentCommand{\AnalysisMark}{m}{%
+  \begingroup\setlength{\fboxsep}{.6bp}\colorbox{ReadingYellow}{#1}\endgroup
+}
+\NewDocumentEnvironment{ReadingAnalysis}{}{%
+  \clearpage
+  \newgeometry{left=19mm,right=19mm,top=16.8mm,bottom=16.8mm}%
+  \ReadingInAnalysistrue
+  \normalfont\fontsize{11bp}{19.2bp}\selectfont
+  {\color{ReadingAnnex}\bfseries\fontsize{14bp}{19.2bp}\selectfont
+    长难句解析\par}%
+  \nobreak\vskip 5bp
+}{%
+  \clearpage
+  \ReadingInAnalysisfalse
+  \restoregeometry
+}
+\NewDocumentCommand{\AnalysisSentence}{m +m}{%
+  \par\addvspace{11bp}%
+  \noindent\textcolor{ReadingGreen}{\ding{51}}\,%
+  \if\relax\detokenize{#1}\relax\else\textbf{【para #1】}\enspace\fi
+  #2\par\nobreak
+}
+\NewDocumentCommand{\AnalysisContext}{+m}{%
+  \noindent\textcolor{ReadingOrange}{\ding{108}}\,#1\par
+}
+\NewDocumentCommand{\AnalysisPoint}{+m}{%
+  \noindent\textcolor{ReadingOrange}{\ding{72}}\,#1\par
+}
+\NewDocumentCommand{\AnalysisDetail}{+m}{%
+  {\leftskip=7mm\relax
+    \noindent\textcolor{ReadingOrange}{\ding{70}}\,#1\par}%
+}
+\NewDocumentCommand{\AnalysisMeaning}{+m}{%
+  \noindent\textbf{句子大意\quad #1}\par
+}

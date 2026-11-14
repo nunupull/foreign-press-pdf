@@ -1,0 +1,264 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{edition}[2026/11/14 Article-specific reading layout]
+
+\newlength\EditionEnglishLeading
+\newlength\EditionChineseLeading
+\newlength\EditionParagraphGap
+\newlength\EditionBodyWidth
+\newlength\EditionSidebarWidth
+\newlength\EditionSidebarHeight
+\newlength\EditionNotesTop
+\newif\ifEditionBodyPage
+\newwrite\EditionPositions
+\newwrite\EditionCardMetrics
+\newsavebox\EditionMediaBox
+\newsavebox\EditionSectionBox
+\NewDocumentCommand{\EditionLayout}{m m m m}{%
+  \setlength{\EditionBodyWidth}{#1mm}%
+  \setlength{\EditionSidebarWidth}{\dimexpr180mm-\EditionBodyWidth\relax}%
+  \setlength{\EditionEnglishLeading}{#2bp}%
+  \setlength{\EditionChineseLeading}{#3bp}%
+  \setlength{\EditionParagraphGap}{#4bp}%
+}
+\EditionLayout{98}{31.5}{17}{19}
+\newcommand{\EditionShortArticle}{\setlength{\EditionParagraphGap}{10bp}}
+\newcommand{\EditionStartMeasurements}{%
+  \immediate\openout\EditionPositions=reading-positions.txt\relax
+  \immediate\openout\EditionCardMetrics=reading-cards.txt\relax
+}
+\DeclareRobustCommand{\EditionMark}[1]{\leavevmode\vadjust{\write\EditionPositions{#1:\thepage}}}
+\newbox\EditionMeasureBox
+\NewDocumentCommand{\EditionMeasureCard}{m +m}{%
+  \setbox\EditionMeasureBox=\vbox{\hsize=\EditionSidebarWidth\linewidth=\hsize\parindent=0pt #2}%
+  \immediate\write\EditionCardMetrics{#1:\number\dimexpr\ht\EditionMeasureBox+\dp\EditionMeasureBox\relax}%
+}
+\newcommand{\EditionSidebar}[1]{%
+  \ifcsname EditionSidebar#1\endcsname
+    \ReadingAt{\dimexpr16mm+\EditionBodyWidth\relax}{\EditionNotesTop}{%
+      \raisebox{-\height}{\vbox{%
+        \hsize=\EditionSidebarWidth\linewidth=\hsize\parindent=0pt
+        \csname EditionSidebar#1\endcsname}}}%
+  \fi
+}
+\NewDocumentEnvironment{EditionBody}{}{%
+  \setlength{\EditionSidebarHeight}{\dimexpr\textheight-3mm\relax}%
+  \setlength{\EditionNotesTop}{19.9mm}%
+  \ifdefined\EditionMeasureSidebar
+    \immediate\write\EditionCardMetrics{0:\number\EditionSidebarHeight}%
+    \EditionMeasureSidebar
+  \fi
+  \newgeometry{left=14mm,right=\dimexpr196mm-\EditionBodyWidth\relax,top=19.9mm,bottom=16.8mm}%
+  \global\EditionBodyPagetrue
+  \setcounter{ReadingParagraph}{0}%
+  \raggedbottom
+}{%
+  \ifdefined\EditionMeasureSidebar
+    \penalty10000\write\EditionPositions{end:\thepage}%
+  \fi
+  \restoregeometry
+  \global\EditionBodyPagefalse
+}
+\newcommand{\EditionBodyHeading}[6]{%
+  \par\noindent
+  {\bfseries\fontsize{14.4bp}{17bp}\selectfont\RaggedRight #1\par}%
+  \if\relax\detokenize{#2}\relax\else
+    \vskip 1bp{\bfseries\fontsize{14.4bp}{17bp}\selectfont\RaggedRight #2\par}%
+  \fi
+  \if\relax\detokenize{#3}\relax\else
+    \vskip 9bp{\bfseries\fontsize{11bp}{15bp}\selectfont\RaggedRight #3\par}%
+  \fi
+  \if\relax\detokenize{#4}\relax\else
+    {\bfseries\fontsize{10bp}{13bp}\selectfont\RaggedRight #4\par}%
+  \fi
+  \if\relax\detokenize{#5}\relax\else
+    \vskip 3bp\noindent\includegraphics[width=\linewidth,height=55.2mm,keepaspectratio]{#5}\par
+    \if\relax\detokenize{#6}\relax\else \EditionImageCaption{#6}\fi
+    \vskip 4bp
+  \fi
+}
+\newcommand{\EditionImageCaption}[1]{%
+  \par\vskip 3bp{\sffamily\color{ReadingGloss}\fontsize{7.2bp}{9bp}\selectfont #1\par}%
+}
+\NewDocumentCommand{\EditionKeyword}{m}{\textcolor{ReadingRed}{#1}}
+\NewDocumentCommand{\EditionUnmarkedKeyword}{m}{\textcolor{black}{#1}}
+
+\newcommand{\EditionHeader}{%
+  \sffamily\bfseries\fontsize{10bp}{11bp}\selectfont
+  \sbox\EditionMediaBox{\EditionLinkedSource}%
+  \sbox\EditionSectionBox{\ReadingSection}%
+  \makebox[182mm][s]{%
+    \ifdim\wd\EditionMediaBox>105mm\relax
+      \resizebox{105mm}{!}{\usebox\EditionMediaBox}%
+    \else
+      \usebox\EditionMediaBox
+    \fi\hfill
+    \ifdim\wd\EditionSectionBox>70mm\relax
+      \resizebox{70mm}{!}{\usebox\EditionSectionBox}%
+    \else
+      \usebox\EditionSectionBox
+    \fi}%
+}
+
+\AtBeginDocument{%
+  \ClearShipoutPictureBG
+  \ClearShipoutPictureFG
+  \AddToShipoutPictureBG{%
+    \ifEditionBodyPage
+      \ReadingAt{12mm}{16.6mm}{\textcolor{ReadingHeader}{\rule{186mm}{7.4mm}}}%
+      \ReadingAt{14mm}{18.05mm}{\textcolor{black}{\rule{\EditionBodyWidth}{.45bp}}}%
+    \fi}%
+  \AddToShipoutPictureFG{%
+    \ifEditionBodyPage
+      \ReadingAt{14mm}{14.2mm}{\EditionHeader}%
+      \EditionSidebar{\arabic{page}}%
+    \fi
+    \ReadingAt{105mm}{288.8mm}{\makebox[0pt][c]{%
+      \color{black}\rmfamily\bfseries\fontsize{8bp}{9bp}\selectfont - \thepage\ -}}%
+  }%
+}
+
+\RenewDocumentCommand{\ReadingParagraph}{m +m}{%
+  \par\stepcounter{ReadingParagraph}\addvspace{\EditionParagraphGap}%
+  \begingroup
+    \normalfont\bfseries\fontsize{12bp}{\EditionEnglishLeading}\selectfont
+    \RaggedRight
+    \tolerance=1600\emergencystretch=1.2em\relax
+    \hyphenpenalty=45\relax
+    \ifnum\value{ReadingParagraph}=1
+      \if\relax\detokenize{#1}\relax
+        \noindent
+      \else
+        \renewcommand{\LettrineFontHook}{\normalfont\bfseries}%
+        \lettrine[lines=2,lhang=0,lraise=0,loversize=.025,
+          findent=.065em,nindent=.075em]{#1}{}%
+      \fi
+    \else
+      \noindent\llap{\raisebox{.6ex}{\normalfont\fontsize{6.4bp}{7bp}\selectfont
+        \arabic{ReadingParagraph}}\hspace{3bp}}%
+    \fi
+    #2\par
+  \endgroup
+}
+\RenewDocumentCommand{\ReadingTranslation}{+m}{%
+  \par\penalty600\addvspace{4.2bp}%
+  {\normalfont\bfseries\fontsize{9bp}{\EditionChineseLeading}\selectfont\noindent #1\par}%
+}
+\RenewDocumentCommand{\VocabCard}{+m}{%
+  \par\nointerlineskip
+  \begingroup
+    \setlength{\fboxsep}{0pt}%
+    \noindent\colorbox{ReadingCard}{%
+      \hbox{%
+        {\color{ReadingRuleRed}\vrule width .82bp}%
+        \kern 2.4bp
+        \vbox{\hsize=\dimexpr\linewidth-5.62bp\relax
+          \normalfont\fontsize{8bp}{10bp}\selectfont
+          \parindent=0pt\relax
+          \RaggedRight
+          \emergencystretch=1.9em\tolerance=1800\relax
+          \kern 1.0bp
+          \noindent\strut #1\par
+          \kern .85bp
+        }%
+        \kern 2.4bp
+      }%
+    }\par
+  \endgroup
+  \vskip 1.05bp
+}
+
+\NewDocumentCommand{\EditionVocab}{m m m m m m m m m}{%
+  \VocabCard{\Word{#1}%
+    \if\relax\detokenize{#2}\relax\else\ \IPA{/#2/}\fi
+    \if\relax\detokenize{#3}\relax\else\ \textit{#3}\fi
+    \if\relax\detokenize{#4}\relax\else\ #4\fi
+    \if\relax\detokenize{#5}\relax\else\ #5\fi
+    \if\relax\detokenize{#6}\relax\else\ \Syn{#6}\fi
+    \if\relax\detokenize{#7}\relax\else
+      \par\noindent\hspace*{.55em}{\textcolor{ReadingGloss}{#7}}%
+    \fi
+    \if\relax\detokenize{#8}\relax\else
+      \par\noindent\hspace*{.55em}\Example{#8}{}%
+      \if\relax\detokenize{#9}\relax\else
+        \par\noindent\hspace*{.55em}{\color{ReadingGloss}\sffamily\fontsize{7bp}{9bp}\selectfont #9\par}%
+      \fi
+    \fi}%
+}
+
+\newcommand{\EditionLinkedSource}{\ReadingSource}
+
+\RenewDocumentCommand{\ReadingFootnote}{m}{%
+  \nobreak\footnote{\normalfont\normalcolor\fontsize{8bp}{9.5bp}\selectfont #1}%
+}
+
+\definecolor{EditionOutlineRed}{HTML}{AF2521}
+\definecolor{EditionPracticeGreen}{HTML}{23632C}
+\NewDocumentEnvironment{EditionGuide}{}{\begingroup\raggedbottom}{\par\endgroup}
+\newcommand{\EditionGuideHeading}{%
+  \par{\color{ReadingAnnex}\bfseries\fontsize{14bp}{18bp}\selectfont 全文复盘\par}\vskip 8bp
+}
+\newcommand{\EditionPanel}[3]{%
+  \begingroup\setlength{\fboxrule}{.55bp}\setlength{\fboxsep}{0pt}%
+  \fcolorbox{#1}{#1!3}{%
+    \begin{minipage}[t]{\dimexpr\linewidth-2\fboxrule\relax}%
+      \colorbox{#1}{\parbox{\linewidth}{\hspace*{7bp}\color{white}\sffamily\bfseries
+        \fontsize{10bp}{15bp}\selectfont\strut #2\strut}}%
+      \vskip 6bp\noindent\hspace*{7bp}%
+      \begin{minipage}{\dimexpr\linewidth-14bp\relax}%
+        \normalfont\fontsize{9.2bp}{14bp}\selectfont\RaggedRight #3%
+      \end{minipage}\par\vskip 7bp
+    \end{minipage}}%
+  \endgroup
+}
+\newcommand{\EditionStudyPanels}[3]{%
+  \noindent\begin{minipage}[t]{.52\linewidth}%
+    \EditionPanel{EditionOutlineRed}{全文逻辑梳理}{#1}%
+  \end{minipage}\hfill
+  \begin{minipage}[t]{.46\linewidth}%
+    \EditionPanel{EditionPracticeGreen}{写作练习\enspace 汉译英，二选一}{%
+      #2\par\vspace{4bp}{\color{EditionPracticeGreen}\hrule height .4bp}\vspace{5bp}%
+      \textbf{参考译文}\par #3}%
+  \end{minipage}\par
+}
+\newcommand{\EditionOutlineSection}[1]{%
+  \par\addvspace{3bp}{\sffamily\bfseries\color{EditionOutlineRed}#1\par}%
+}
+\newcommand{\EditionOutlinePoint}[2]{%
+  \par\noindent\textbf{#1}\enspace #2\par
+}
+\newcommand{\EditionExercise}[3]{%
+  \par\addvspace{2bp}\noindent\textbf{#1.}\enspace #2\par
+  \noindent\textcolor{EditionPracticeGreen}{\textit{#3}}\par\vspace{4bp}%
+}
+\newcommand{\EditionAnswer}[2]{\par\noindent\textbf{#1.}\enspace #2\par\vspace{2bp}}
+
+\newcommand{\EditionMapHorizontal}[3]{\put(#1,#2){\rule{#3bp}{.55bp}}}
+\newcommand{\EditionMapVertical}[3]{\put(#1,#2){\rule{.55bp}{#3bp}}}
+\newcommand{\EditionMapLeaf}[3]{%
+  \EditionMapHorizontal{211}{#1}{9}%
+  \put(225,#1){\hbox{\parbox[c]{280bp}{\RaggedRight\textcolor{ReadingGloss}{#2}\enspace #3}}}%
+}
+\newcommand{\EditionMapBranch}[6]{%
+  \color{#1}%
+  \EditionMapHorizontal{103}{#2}{9}%
+  \put(116,#2){\hbox{\parbox[c]{81bp}{\bfseries\RaggedRight #5}}}%
+  \EditionMapHorizontal{201}{#2}{10}%
+  \ifnum#4>0\relax\EditionMapVertical{211}{#3}{#4}\fi
+  #6%
+}
+\newcommand{\EditionMindMap}[6]{%
+  \par\vspace{11bp}%
+  {\color{ReadingAnnex}\bfseries\fontsize{12bp}{16bp}\selectfont 思维导图\par}\nobreak
+  \begingroup
+    \setlength{\unitlength}{1bp}%
+    \sffamily\fontsize{10bp}{11.5bp}\selectfont
+    \noindent\begin{picture}(510,#1)(0,-#1)
+      \put(0,#2){\hbox{\color{ReadingAnnex}%
+        \parbox[c]{88bp}{\bfseries\RaggedRight #5}}}%
+      \color{ReadingAnnex}%
+      \EditionMapHorizontal{92}{#2}{11}%
+      \EditionMapVertical{103}{#3}{#4}%
+      #6%
+    \end{picture}\par
+  \endgroup
+}

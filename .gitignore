@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.env
+.env.*
+.venv/
+.codex/
+.extension-qa/
+CODEX-HANDOFF.md
+dist/
+host/python/
+host/tectonic.exe
+host/reading-pdf-host.exe
+host/native-host.json
+host/python-path.txt
