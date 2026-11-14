@@ -49,9 +49,7 @@ def artifact(cache, name, url, expected_sha256):
 
 
 def release_files():
-    yield from (ROOT / name for name in ("README.md", "THIRD_PARTY.md", "setup-win.cmd"))
-    if (ROOT / "LICENSE").is_file():
-        yield ROOT / "LICENSE"
+    yield from (ROOT / name for name in ("LICENSE", "README.md", "THIRD_PARTY.md", "setup-win.cmd"))
     yield from sorted((ROOT / "docs" / "images").glob("*.png"))
     yield ROOT / "examples" / "sample.pdf"
     yield Path(__file__).resolve()
@@ -95,7 +93,7 @@ def build(destination, cache, compiler):
                             data = data.rstrip() + b"\r\n..\r\n"
                         release.writestr(prefix + "host/python/" + entry.filename, data)
         with ZipFile(package) as release:
-            required = ("host/python/python.exe", "host/tectonic.exe", "host/reading-pdf-host.exe",
+            required = ("LICENSE", "host/python/python.exe", "host/tectonic.exe", "host/reading-pdf-host.exe",
                         "host/python/LICENSE.txt", "host/LICENSE-Tectonic.txt")
             if release.testzip() or not all(prefix + file in release.namelist() for file in required):
                 raise SystemExit("Release archive verification failed")

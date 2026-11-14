@@ -64,4 +64,8 @@
 python .\tools\package_windows.py
 ```
 
-生成的 Windows ZIP 在 `dist/`。第三方组件版本和许可证见 [THIRD_PARTY.md](THIRD_PARTY.md)。
+生成的 Windows ZIP 在 `dist/`。
+
+## 许可证
+
+项目源码采用 [MIT 许可证](LICENSE)。随 Windows 包分发的第三方组件遵循各自的许可证。 [第三方组件说明](THIRD_PARTY.md)
