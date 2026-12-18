@@ -175,24 +175,42 @@ function releasePdfUrl(url) {
 }
 
 async function settleDownload(id, terminalState) {
+  let item;
   if (!terminalState) {
-    const [item] = await chrome.downloads.search({ id });
+    [item] = await chrome.downloads.search({ id });
     terminalState = item?.state;
   }
   if (terminalState !== "complete" && terminalState !== "interrupted") return;
 
+  const toTerminalJob = (job) => terminalState === "complete"
+    ? { id: job.id, title: job.title, publisher: job.publisher, words: job.words,
+        status: "done", downloadId: id, warnings: job.warnings }
+    : { id: job.id, title: job.title, publisher: job.publisher, words: job.words,
+        addedDate: job.addedDate, warnings: job.warnings, article: job.article,
+        status: "error", message: "Chrome 下载已中断。重试可复用已完成的译文。" };
+
   let url;
+  let matched = false;
   await editQueue((queue) => {
     const job = queue.find((entry) => entry.status === "download" && entry.downloadId === id);
     if (!job) return queue;
+    matched = true;
     url = job.blobUrl;
-    const { article, blobUrl, ...summary } = job;
-    const next = terminalState === "complete"
-      ? { id: job.id, title: job.title, publisher: job.publisher, words: job.words,
-          status: "done", downloadId: id, warnings: job.warnings }
-      : { ...summary, article, status: "error", message: "Chrome 下载已中断。重试可复用已完成的译文。" };
-    return queue.map((entry) => entry === job ? next : entry);
+    return queue.map((entry) => entry === job ? toTerminalJob(job) : entry);
   });
+  if (!matched) {
+    if (!item) [item] = await chrome.downloads.search({ id });
+    if (item?.url) {
+      await editQueue((queue) => {
+        const job = queue.find((entry) =>
+          entry.status === "download" && !Number.isInteger(entry.downloadId) && entry.blobUrl === item.url);
+        if (!job) return queue;
+        matched = true;
+        url = job.blobUrl;
+        return queue.map((entry) => entry === job ? toTerminalJob(job) : entry);
+      });
+    }
+  }
   await releasePdfUrl(url);
 }
 
@@ -203,12 +221,15 @@ async function recoverQueue() {
   for (const job of queue.filter((entry) => entry.status === "download")) {
     const query = Number.isInteger(job.downloadId) ? { id: job.downloadId }
       : job.blobUrl ? { url: job.blobUrl } : null;
-    const [item] = query ? await chrome.downloads.search(query) : [];
+    const items = query ? await chrome.downloads.search(query) : [];
+    const item = items.find((entry) => !entry.byExtensionId || entry.byExtensionId === chrome.runtime.id) || items[0];
     if (item) {
-      await setJob(job.id, "download", { downloadId: item.id });
-      await settleDownload(item.id);
+      await editJob(job.id, (current) =>
+        current.status === "download" ? { ...current, downloadId: item.id } : current);
+      const knownTerminal = item.state === "complete" || item.state === "interrupted" ? item.state : undefined;
+      await settleDownload(item.id, knownTerminal);
     } else {
-      await editJob(job.id, requeue);
+      await editJob(job.id, (current) => current.status === "download" ? requeue(current) : current);
       await releasePdfUrl(job.blobUrl);
     }
   }
@@ -241,7 +262,8 @@ async function processJob(job) {
     await releasePdfUrl(url);
     return;
   }
-  await setJob(job.id, "download", { downloadId });
+  await editJob(job.id, (current) =>
+    current.status === "download" ? { ...current, downloadId } : current);
   await settleDownload(downloadId);
 }
 
@@ -373,7 +395,13 @@ async function popupRequest(message) {
 
 chrome.downloads.onChanged.addListener(({ id, state }) => {
   if (state?.current === "complete" || state?.current === "interrupted") {
-    ready().then(() => settleDownload(id, state.current)).catch(console.error);
+    ready()
+      .then(() => settleDownload(id, state.current))
+      .then(() => getQueue())
+      .then((queue) => {
+        if (queue.some((job) => job.status === "queued")) wake();
+      })
+      .catch(console.error);
   }
 });
 chrome.runtime.onStartup.addListener(wake);

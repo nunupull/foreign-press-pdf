@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "外刊精读 PDF",
   "description": "将英文文章加入后台队列，自动生成并下载双语 LaTeX 精读讲义。",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "minimum_chrome_version": "116",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsiIpTnISim6qaBB7WJvm73dlJcwQJt6K2fpohcuFf54DfXUHH+fJaMU+SXOLsXa0Ixp6xJhsVLNFZQUvNvpssFqvIT47bLdVtK/8mOhSY3Mmt/KZdCoO52zxLlZrKuF7xQf1WLpdklHdkQBPnp2k1gR0oTddtKbvyWO8cNcJO71AlKI5/bTadX+lmwV/S6ZwOJancV0UOm0/C2szotofEvYi3nstbmUN0mwuhT2qH3QRGHiAGWF18YVkajtUtLk6+H87pIREpYAcKv0HbJSNwvQohj0oqbek4GAmqt8Zr1tBiO9Vq+Fd7BRLSTsu4jbNhVbxLgRrfLXoRl13uffA2QIDAQAB",
   "permissions": [
