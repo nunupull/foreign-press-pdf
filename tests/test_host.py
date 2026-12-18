@@ -241,6 +241,7 @@ class PipelineAndLayoutTests(unittest.TestCase):
 
     def test_tectonic_retry_heuristic(self):
         self.assertTrue(should_retry_tectonic_online("error: file `lettrine.sty' not found in cache"))
+        self.assertTrue(should_retry_tectonic_online("! LaTeX Error: File `tikz.sty' not found."))
         self.assertTrue(should_retry_tectonic_online("cannot fetch bundle while --only-cached is active"))
         self.assertFalse(should_retry_tectonic_online("! Undefined control sequence.\nl.12 \\BogusCmd"))
         self.assertTrue(should_retry_tectonic_online("", timed_out=True))

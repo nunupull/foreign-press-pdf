@@ -1,5 +1,7 @@
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{edition}[2026/12/19 Article-specific reading layout]
+\RequirePackage{tikz}
+\usetikzlibrary{positioning,calc}
 
 \newlength\EditionPaperWidth
 \newlength\EditionPaperHeight
@@ -21,6 +23,11 @@
 \newlength\EditionMapRootW
 \newlength\EditionMapBranchW
 \newlength\EditionMapLeafW
+\newlength\EditionMapGapA
+\newlength\EditionMapGapB
+\newlength\EditionMapTmpW
+\newlength\EditionMapInnerW
+\newlength\EditionMapMaxLeafW
 \newif\ifEditionBodyPage
 \newif\ifEditionEnglishBold
 \newif\ifEditionChineseBold
@@ -29,12 +36,7 @@
 \newsavebox\EditionMediaBox
 \newsavebox\EditionSectionBox
 \newbox\EditionMeasureBox
-\newbox\EditionMapLeafBox
-\newbox\EditionMapBranchBox
-\newbox\EditionMapTreeBox
-\newbox\EditionMapRootBox
-\newlength\EditionMapHalf
-\newlength\EditionMapHalfB
+\newbox\EditionMapBox
 \gdef\EditionNextBadge{}
 \newcommand{\EditionSetBadge}[1]{\gdef\EditionNextBadge{#1}}
 
@@ -384,57 +386,149 @@
   \end{minipage}\par
 }
 
-% Self-measuring nested horizontal tree (never overlaps on multi-line nodes, scales to paper width).
-\newcommand{\EditionMapConnector}[2]{%
-  % #1 = pos (0=only, 1=first, 2=middle, 3=last), #2 = half-height length
-  \vrule width 0pt height #2 depth #2
-  \ifcase#1\relax
-    \kern .6bp
-  \or
-    \vrule width .6bp height .3bp depth \dimexpr#2+.15bp\relax
-  \or
-    \vrule width .6bp height \dimexpr#2+.15bp\relax depth \dimexpr#2+.15bp\relax
-  \or
-    \vrule width .6bp height \dimexpr#2+.15bp\relax depth .3bp
-  \fi
-  \vrule width 8bp height .3bp depth .3bp
+% Muted editorial palette for the TikZ mind map (harmonized with page slate/crimson/pine).
+\definecolor{MapCanvas}{HTML}{F7FAFC}
+\definecolor{MapFrame}{HTML}{D4E0E9}
+\definecolor{MapRoot}{HTML}{1F3446}
+\definecolor{MapInk}{HTML}{1E2F3D}
+\definecolor{MapLeafBorder}{HTML}{DFE7EE}
+\definecolor{MapBlue}{HTML}{2B5B84}
+\definecolor{MapTeal}{HTML}{2A6F5B}
+\definecolor{MapRed}{HTML}{A63B34}
+\definecolor{MapAmber}{HTML}{99631F}
+\definecolor{MapPlum}{HTML}{5B4E82}
+
+\newcommand{\EditionMapRootFont}{\sffamily\bfseries\fontsize{9.4bp}{12.6bp}\selectfont}
+\newcommand{\EditionMapBranchFont}{\sffamily\bfseries\fontsize{8.8bp}{11.4bp}\selectfont}
+\newcommand{\EditionMapLeafFont}{\sffamily\fontsize{8.4bp}{11.4bp}\selectfont}
+\newcommand{\EditionMapBadgeFont}{\sffamily\bfseries\fontsize{6.6bp}{7.4bp}\selectfont}
+
+\newcommand{\EditionMapMeasureBranch}[1]{%
+  \settowidth{\EditionMapTmpW}{\EditionMapBranchFont #1}%
+  \addtolength{\EditionMapTmpW}{20pt}%
+  \ifdim\EditionMapTmpW>\EditionMapBranchW\setlength{\EditionMapBranchW}{\EditionMapTmpW}\fi
 }
-\newcommand{\EditionMapLeaf}[3]{%
-  % #1 = pos, #2 = ref, #3 = label
-  \setbox\EditionMapLeafBox=\hbox{\parbox[c]{\EditionMapLeafW}{%
-    \RaggedRight\sffamily\fontsize{8.8bp}{11.4bp}\selectfont
-    \textcolor{ReadingGloss}{#2}\enspace #3}}%
-  \setlength{\EditionMapHalf}{\dimexpr.5\ht\EditionMapLeafBox+.5\dp\EditionMapLeafBox+3.5bp\relax}%
-  \hbox{\EditionMapConnector{#1}{\EditionMapHalf}\kern 4bp%
-    \raisebox{\dimexpr-.5\height+.5\depth\relax}{\box\EditionMapLeafBox}}%
+\newcommand{\EditionMapMeasureLeaf}[1]{%
+  \settowidth{\EditionMapTmpW}{\EditionMapLeafFont #1}%
+  \ifdim\EditionMapTmpW>\EditionMapLeafW\setlength{\EditionMapLeafW}{\EditionMapTmpW}\fi
 }
-\newcommand{\EditionMapBranch}[4]{%
-  % #1 = pos, #2 = color, #3 = label, #4 = leaves
-  \setbox\EditionMapTreeBox=\vbox{\offinterlineskip #4}%
-  \setbox\EditionMapBranchBox=\hbox{\color{#2}%
-    \raisebox{\dimexpr-.5\height+.5\depth\relax}{%
-      \parbox[c]{\EditionMapBranchW}{\bfseries\RaggedRight\sffamily\fontsize{9.2bp}{11.8bp}\selectfont #3}}%
-    \kern 4bp\vrule width 8bp height .3bp depth .3bp
-    \raisebox{\dimexpr-.5\height+.5\depth\relax}{\box\EditionMapTreeBox}}%
-  \setlength{\EditionMapHalfB}{\dimexpr.5\ht\EditionMapBranchBox+.5\dp\EditionMapBranchBox+5bp\relax}%
-  \hbox{{\color{ReadingAnnex}\EditionMapConnector{#1}{\EditionMapHalfB}}\kern 4bp%
-    \raisebox{\dimexpr-.5\height+.5\depth\relax}{\box\EditionMapBranchBox}}%
+\newcommand{\EditionMapBadge}[2]{%
+  \begingroup\setlength{\fboxsep}{0pt}%
+  \colorbox{#1!12}{\makebox[28pt][c]{\EditionMapBadgeFont\color{#1}\rule[-1.9pt]{0pt}{8.1pt}#2}}%
+  \endgroup
 }
-\newcommand{\EditionMindMap}[2]{%
+\newcommand{\EditionMapLeafNode}[5]{%
+  % #1 = node id, #2 = branch color, #3 = compact ref (e.g. P1), #4 = label, #5 = positioning spec
+  \node[anchor=north west, fill=white, draw=MapLeafBorder, line width=0.5pt, rounded corners=3.2pt,
+    inner xsep=0pt, inner ysep=0pt,
+    path picture={\fill[#2!85] (path picture bounding box.south west) rectangle ([xshift=2.2pt]path picture bounding box.north west);}
+  ] (#1) #5 {%
+    \hbox{\kern 7.2pt
+      \vrule width 0pt height 10.6pt depth 4.4pt
+      \raisebox{0.15pt}{\EditionMapBadge{#2}{#3}}%
+      \kern 6.5pt
+      \parbox[c]{\EditionMapLeafW}{\RaggedRight\EditionMapLeafFont\color{MapInk}\rule{0pt}{7.6pt}#4\rule[-2.1pt]{0pt}{0pt}}%
+      \kern 8.5pt}%
+  };%
+}
+\newcommand{\EditionMapBranchNode}[5]{%
+  % #1 = branch id, #2 = color, #3 = label, #4 = first leaf id, #5 = last leaf id
+  \coordinate (#1-mid) at ($(#4.north)!0.5!(#5.south)$);
+  \node[anchor=west, fill=#2!10, draw=#2!42, line width=0.65pt, rounded corners=4.5pt,
+    inner xsep=9.5pt, inner ysep=5pt, align=center,
+    text=#2, font=\EditionMapBranchFont
+  ] (#1) at (map-branch-x |- #1-mid) {%
+    \settowidth{\EditionMapTmpW}{\EditionMapBranchFont #3}%
+    \ifdim\EditionMapTmpW>\dimexpr\EditionMapBranchW-19pt\relax
+      \parbox[c]{\dimexpr\EditionMapBranchW-19pt\relax}{\centering\EditionMapBranchFont #3}%
+    \else
+      #3%
+    \fi
+  };%
+}
+\newcommand{\EditionMapCurve}[4]{%
+  % #1 = from anchor, #2 = to anchor, #3 = color, #4 = line width
+  \draw[line width=#4, color=#3, line cap=round]
+    let \p1=(#1), \p2=(#2) in
+    (\p1) .. controls ($(\p1)+({0.53*(\x2-\x1)},0)$) and ($(\p2)-({0.53*(\x2-\x1)},0)$) .. (\p2);%
+}
+
+\newcommand{\EditionMapNextY}[3]{%
+  % #1 = coord id, #2 = prev last leaf id, #3 = prev branch id
+  \path let \p1=(#2.south), \p2=(#3.south) in coordinate (#1) at (0, {min(\y1,\y2)-13pt});%
+}
+
+\newcommand{\EditionMindMap}[5]{%
+  % #1 = root title, #2 = measurement commands, #3 = interleaved leaf & branch nodes,
+  % #4 = edge & joint commands, #5 = last branch id
   \par\penalty-150\vspace{14bp}%
   \noindent\begin{minipage}{\linewidth}%
-    {\color{ReadingAnnex}\bfseries\fontsize{12bp}{16bp}\selectfont 思维导图\par}\nobreak\vskip 8bp
-    \setlength{\EditionMapRootW}{.18\linewidth}%
-    \setlength{\EditionMapBranchW}{.155\linewidth}%
-    \setlength{\EditionMapLeafW}{\dimexpr\linewidth-\EditionMapRootW-\EditionMapBranchW-52bp\relax}%
-    \setbox\EditionMapTreeBox=\vbox{\offinterlineskip #2}%
-    \setbox\EditionMapRootBox=\hbox{\color{ReadingAnnex}%
-      \parbox[c]{\EditionMapRootW}{\bfseries\RaggedRight\sffamily\fontsize{9.4bp}{12.4bp}\selectfont #1}}%
-    \noindent\hbox{%
-      \raisebox{\dimexpr-.5\height+.5\depth\relax}{\box\EditionMapRootBox}%
-      \kern 4bp{\color{ReadingAnnex}\vrule width 8bp height .3bp depth .3bp}%
-      \raisebox{\dimexpr-.5\height+.5\depth\relax}{\box\EditionMapTreeBox}%
+    {\color{ReadingAnnex}\bfseries\fontsize{12bp}{16bp}\selectfont 思维导图\par}\nobreak\vskip 7bp
+    \setlength{\EditionMapInnerW}{\dimexpr\linewidth-28pt\relax}%
+    % Measure natural root, branch, and leaf widths so pills hug their labels cleanly.
+    \settowidth{\EditionMapRootW}{\EditionMapRootFont #1}%
+    \addtolength{\EditionMapRootW}{24pt}%
+    \ifdim\EditionMapRootW>.225\EditionMapInnerW\relax
+      \setlength{\EditionMapRootW}{.225\EditionMapInnerW}%
+    \fi
+    \setlength{\EditionMapBranchW}{36pt}%
+    \setlength{\EditionMapLeafW}{60pt}%
+    #2%
+    \ifdim\EditionMapBranchW>.20\EditionMapInnerW\relax
+      \setlength{\EditionMapBranchW}{.20\EditionMapInnerW}%
+    \fi
+    \setlength{\EditionMapGapA}{42pt}%
+    \setlength{\EditionMapGapB}{38pt}%
+    \ifdim\EditionPaperWidth<185mm\relax
+      \setlength{\EditionMapGapA}{26pt}%
+      \setlength{\EditionMapGapB}{24pt}%
+    \fi
+    % Remaining width for leaf text after badge (28pt) and horizontal padding (21pt).
+    \setlength{\EditionMapMaxLeafW}{\dimexpr\EditionMapInnerW-\EditionMapRootW-\EditionMapBranchW-\EditionMapGapA-\EditionMapGapB-49pt\relax}%
+    \ifdim\EditionMapLeafW>\EditionMapMaxLeafW\relax
+      \setlength{\EditionMapLeafW}{\EditionMapMaxLeafW}%
+    \else
+      \setlength{\EditionMapTmpW}{\dimexpr\EditionMapMaxLeafW-\EditionMapLeafW\relax}%
+      \ifdim\EditionMapTmpW>30pt\relax
+        \addtolength{\EditionMapGapA}{12pt}%
+        \addtolength{\EditionMapGapB}{10pt}%
+        \addtolength{\EditionMapLeafW}{4pt}%
+      \fi
+    \fi
+    \setbox\EditionMapBox=\hbox{%
+      \begin{tikzpicture}[x=1pt,y=1pt]
+        \coordinate (map-root-x) at (0, 0);
+        \coordinate (map-branch-x) at (\the\dimexpr\EditionMapRootW+\EditionMapGapA\relax, 0);
+        \coordinate (map-leaf-x) at (\the\dimexpr\EditionMapRootW+\EditionMapGapA+\EditionMapBranchW+\EditionMapGapB\relax, 0);
+        #3
+        \coordinate (map-mid) at ($(b1.center)!0.5!(#5.center)$);
+        \coordinate (map-root-pt) at (map-root-x |- map-mid);
+        \node[anchor=west, fill=MapRoot!14, rounded corners=6pt,
+          minimum width=\EditionMapRootW, inner xsep=11pt, inner ysep=8.5pt,
+          align=center, font=\EditionMapRootFont, text=MapRoot!14
+        ] at ($(map-root-pt)+(1.4pt,-1.8pt)$) {%
+          \settowidth{\EditionMapTmpW}{\EditionMapRootFont #1}%
+          \ifdim\EditionMapTmpW>\dimexpr\EditionMapRootW-22pt\relax
+            \parbox[c]{\dimexpr\EditionMapRootW-22pt\relax}{\centering\EditionMapRootFont #1}%
+          \else #1\fi};
+        \node[anchor=west, fill=MapRoot, rounded corners=6pt,
+          minimum width=\EditionMapRootW, inner xsep=11pt, inner ysep=8.5pt,
+          align=center, font=\EditionMapRootFont, text=white
+        ] (root) at (map-root-pt) {%
+          \settowidth{\EditionMapTmpW}{\EditionMapRootFont #1}%
+          \ifdim\EditionMapTmpW>\dimexpr\EditionMapRootW-22pt\relax
+            \parbox[c]{\dimexpr\EditionMapRootW-22pt\relax}{\centering\EditionMapRootFont #1}%
+          \else #1\fi};
+        #4
+        \fill[MapRoot] (root.east) circle (2.2pt);
+        \fill[white] (root.east) circle (0.9pt);
+      \end{tikzpicture}%
     }%
+    \noindent\begin{tikzpicture}
+      \node[anchor=north west, fill=MapCanvas, draw=MapFrame, line width=0.55pt, rounded corners=6pt,
+        minimum width=\dimexpr\linewidth-0.6pt\relax, inner xsep=12pt, inner ysep=14pt, align=center
+      ] {\ifdim\wd\EditionMapBox>\EditionMapInnerW\resizebox{\EditionMapInnerW}{!}{\box\EditionMapBox}\else\box\EditionMapBox\fi};
+    \end{tikzpicture}\par
   \end{minipage}\par
 }
 

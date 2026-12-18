@@ -176,17 +176,6 @@ def glossary_label(text):
     return re.sub(r"\W+", " ", label).strip()
 
 
-def _node_pos(index, total):
-    """Return TeX \\ifcase code for tree spine connector: 0=only, 1=first, 2=middle, 3=last."""
-    if total <= 1:
-        return "0"
-    if index == 0:
-        return "1"
-    if index == total - 1:
-        return "3"
-    return "2"
-
-
 class Layout:
     def __init__(self, metadata, *, settings=None):
         self.plain = tex_plain
@@ -333,25 +322,52 @@ class Layout:
 
     def study_guide(self, guide, display_numbers):
         command, plain = self.command, self.plain
-        outline, branches, exercise_prompts = [], [], []
-        colors = ("ReadingBlue", "ReadingGreen", "EditionOutlineRed", "ReadingAnnex", "ReadingExampleBlue")
+        outline, measures, nodes, edges, exercise_prompts = [], [], [], [], []
+        colors = ("MapBlue", "MapTeal", "MapRed", "MapAmber", "MapPlum")
         previous = 0
-        total_branches = len(guide.branches)
-        for b_idx, (color, (label, points)) in enumerate(zip(colors, guide.branches)):
-            leaves = []
+        leaf_index = 0
+        prev_branch_last = None
+        prev_branch_id = None
+        last_branch_id = "b1"
+        for b_idx, (color, (label, points)) in enumerate(zip(colors, guide.branches), 1):
+            branch_id = f"b{b_idx}"
+            last_branch_id = branch_id
             outline.append(self.text_command("EditionOutlineSection", label))
-            total_points = len(points)
+            measures.append(command("EditionMapMeasureBranch", plain(label)))
+            first_leaf = None
+            last_leaf = None
+            branch_leaf_ids = []
             for p_idx, point in enumerate(points):
+                leaf_index += 1
+                leaf_id = f"l{leaf_index}"
+                if first_leaf is None:
+                    first_leaf = leaf_id
+                last_leaf = leaf_id
+                branch_leaf_ids.append(leaf_id)
                 start, end = display_numbers[previous + 1], display_numbers[point.end_paragraph]
                 reference = f"第 {start} 段" if start == end else f"第 {start} 至 {end} 段"
+                badge = f"P{start}" if start == end else f"P{start}--{end}"
                 outline.append(self.text_command("EditionOutlinePoint", reference, point.summary))
-                leaves.append(command(
-                    "EditionMapLeaf", _node_pos(p_idx, total_points), plain(reference), plain(point.label)
-                ))
+                measures.append(command("EditionMapMeasureLeaf", plain(point.label)))
+                if p_idx == 0:
+                    if prev_branch_last is None:
+                        pos_spec = "at (map-leaf-x)"
+                    else:
+                        coord = f"map-y-{b_idx}"
+                        nodes.append(command("EditionMapNextY", coord, prev_branch_last, prev_branch_id))
+                        pos_spec = f"at (map-leaf-x |- {coord})"
+                else:
+                    pos_spec = f"at ($(l{leaf_index - 1}.south west)-(0,4.8pt)$)"
+                nodes.append(command("EditionMapLeafNode", leaf_id, color, badge, plain(point.label), pos_spec))
                 previous = point.end_paragraph
-            branches.append(command(
-                "EditionMapBranch", _node_pos(b_idx, total_branches), color, plain(label), "".join(leaves)
-            ))
+            nodes.append(command("EditionMapBranchNode", branch_id, color, plain(label), first_leaf, last_leaf))
+            edges.append(command("EditionMapCurve", "root.east", f"{branch_id}.west", f"{color}!72", "1.45pt"))
+            for lid in branch_leaf_ids:
+                edges.append(command("EditionMapCurve", f"{branch_id}.east", f"{lid}.west", f"{color}!56", "0.95pt"))
+            edges.append(f"\\fill[{color}!82] ({branch_id}.west) circle (1.35pt);")
+            edges.append(f"\\fill[{color}!82] ({branch_id}.east) circle (1.9pt);\\fill[white] ({branch_id}.east) circle (0.8pt);")
+            prev_branch_last = last_leaf
+            prev_branch_id = branch_id
 
         placement = self.settings.answer_placement
         show_lines = placement != "inline"
@@ -374,7 +390,14 @@ class Layout:
                 inline_answers,
                 "1" if placement == "end" else "0",
             ),
-            command("EditionMindMap", plain(guide.title), "".join(branches)),
+            command(
+                "EditionMindMap",
+                plain(guide.title),
+                "".join(measures),
+                "\n".join(nodes),
+                "\n".join(edges),
+                last_branch_id,
+            ),
             r"\end{EditionGuide}",
         ]
 

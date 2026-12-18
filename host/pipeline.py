@@ -792,9 +792,10 @@ def review_article_layout(article, notes, provider, work, progress, settings, up
 def should_retry_tectonic_online(details, timed_out=False):
     if timed_out:
         return True
-    if SYNTAX_TEX_PATTERNS.search(details or ""):
-        return False
-    return bool(OFFLINE_TEX_PATTERNS.search(details or ""))
+    text = details or ""
+    if OFFLINE_TEX_PATTERNS.search(text):
+        return True
+    return False
 
 
 def compile_pdf(engine, work, update, *, cancel_event=None, draft=False):
