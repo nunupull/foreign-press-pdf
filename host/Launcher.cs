@@ -43,6 +43,14 @@ internal static class Launcher
                 {
                     CopyStream(Console.OpenStandardInput(), child.StandardInput.BaseStream);
                     try { child.StandardInput.BaseStream.Close(); } catch (IOException) {}
+                    try
+                    {
+                        if (!child.WaitForExit(3500))
+                        {
+                            child.Kill();
+                        }
+                    }
+                    catch (Exception) {}
                 });
                 input.IsBackground = true;
                 input.Start();

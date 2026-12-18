@@ -1,0 +1,837 @@
+{
+  "title_zh": "一座城市如何保护行人免受极端高温影响",
+  "deck_zh": "六条商业街上的试点，改变了市议会安排防暑投资的方式",
+  "article": {
+    "title": "How a city protects pedestrians from extreme heat",
+    "deck": "A trial on six shopping streets changes how the council chooses investments",
+    "publisher": "Northbridge Review",
+    "section": "Local services",
+    "author": "Hannah Lin",
+    "date": "2026-11-14",
+    "url": "",
+    "figure": {
+      "file": "sample_lead.png",
+      "caption": "Illustration for the sample article: shaded walking routes at different times of day."
+    },
+    "blocks": [
+      {
+        "type": "paragraph",
+        "text": "The Northbridge council has approved a three-year effort to protect households from summer heat. Although the plan covers the whole city, the first changes will take place on routes where older residents have to walk between their homes, bus stops and local clinics. Officials said the choice reflected both the distances involved and the scarcity of shaded places to rest."
+      },
+      {
+        "type": "paragraph",
+        "text": "The decision followed a trial on six shopping streets. Sensors recorded the surface temperature of pavements as well as the temperature of the surrounding air. The team found that two neighbouring blocks could feel sharply different at the same hour, even when the official weather station reported the same temperature for both."
+      },
+      {
+        "type": "paragraph",
+        "text": "Residents helped researchers map the stretches where they preferred to cross the road or wait indoors. Some routes had a continuous tree canopy, while others were punctuated by wide driveways and exposed junctions. That pattern mattered because the people who were least able to take a longer route also tended to have the fewest choices about when to travel."
+      },
+      {
+        "type": "paragraph",
+        "text": "The trial estimated that the busiest uncovered bus stop received more than half of its daily passengers after midday. As a result, a shelter that shaded the stop in the morning made relatively little difference to the people waiting there. Engineers are now considering a broader roof that can block sunlight from the west."
+      },
+      {
+        "type": "paragraph",
+        "text": "The council had initially planned to allocate funds in proportion to the number of people living in each district. It changed that approach after comparing walking routes at street level. A district can have a large park and still offer little shade along the routes that people use to reach shops, clinics or public transport."
+      },
+      {
+        "type": "heading",
+        "text": "Changes at street level"
+      },
+      {
+        "type": "paragraph",
+        "text": "Some of the first measures are deliberately modest. Crews will move benches a few metres, put up awnings at exposed entrances, and repair water fountains that have been out of service for years. Planting trees remains part of the plan, but a newly planted tree cannot provide the same immediate shelter as a well-placed canopy."
+      },
+      {
+        "type": "paragraph",
+        "text": "Merchants were asked which improvements they would maintain themselves. Several said they could water planters in front of their premises, provided the council supplied replacement plants and a clear timetable. Others said that a shared contractor would be more dependable during holiday periods, when businesses often have fewer staff on site."
+      },
+      {
+        "type": "paragraph",
+        "text": "The amount allocated to maintenance is smaller than the amount for new construction. That difference is one reason planners are tracking the cost of each improvement over its expected life. A low initial price may prove misleading if a shelter has to be repaired after every strong storm or if cleaning it requires a special vehicle."
+      },
+      {
+        "type": "heading",
+        "text": "What the city will measure"
+      },
+      {
+        "type": "paragraph",
+        "text": "The next phase will compare changes in footfall against those on similar streets that have not yet been treated. Researchers will count visits at the same hours and distinguish school days from holidays. They will also ask pedestrians whether an improvement helped them to stay out longer, to change their route, or simply to feel more comfortable."
+      },
+      {
+        "type": "paragraph",
+        "text": "Local advocates have asked the team to publish the results by neighbourhood and by time of day. Citywide averages can obscure a successful intervention on a single heavily used route. They can also make a weak intervention look better than it is if the city happens to have a mild summer after the work is completed."
+      },
+      {
+        "type": "paragraph",
+        "text": "The project includes a small allowance for changes proposed by people who use wheelchairs or walking frames. A shade structure may look effective on a map but provide little room for a mobility aid once several people are waiting beneath it. The council will test the layout on site before ordering more of the same model."
+      },
+      {
+        "type": "paragraph",
+        "text": "Planners have also agreed to record the reasons why certain proposals are rejected. An awning might obstruct a shop sign or extend too far over a bus lane. The resulting record could help other districts make faster decisions, since they will be able to see which constraints applied and whether a different design solved the problem."
+      },
+      {
+        "type": "paragraph",
+        "text": "By the end of the first summer, officials expect to have enough evidence to choose among several designs. They will then review whether staffing, upkeep and seasonal demand justified the amount spent on each location. The longer-term goal is to use that evidence when the city replaces shelters or redesigns ordinary streets."
+      },
+      {
+        "type": "paragraph",
+        "text": "The deputy mayor said the work would be judged by what changed during the hottest part of an ordinary trip. A person who can complete the walk to a pharmacy may benefit more from two well-positioned benches than from a drop in the district average. That is why the city is measuring routes as well as temperatures."
+      }
+    ]
+  },
+  "plan": {
+    "join_after": [2, 7, 11],
+    "columns": "balanced",
+    "spacing": "standard",
+    "opening": "drop_cap"
+  },
+  "notes": {
+    "-1": {
+      "translation": "一座城市如何保护行人免受极端高温影响",
+      "vocabulary": [
+        {
+          "surface": "pedestrians",
+          "term": "pedestrian",
+          "ipa": "pəˈdestriən",
+          "pos": "n.",
+          "definition": "行人，步行者",
+          "definition_en": "a person walking along a road or in a developed area",
+          "synonym": "walker",
+          "usage": "常见搭配：pedestrian crossing / pedestrian safety。",
+          "example": "Wider sidewalks give pedestrians safer passage.",
+          "example_zh": "更宽的人行道让行人通行更安全。",
+          "note": "",
+          "importance": 4
+        }
+      ]
+    },
+    "0": {
+      "translation": "六条商业街上的试点，改变了市议会安排防暑投资的方式",
+      "vocabulary": [
+        {
+          "surface": "trial",
+          "term": "trial",
+          "ipa": "ˈtraɪəl",
+          "pos": "n.",
+          "definition": "试点，试验",
+          "definition_en": "a limited test to evaluate performance or suitability",
+          "synonym": "pilot study",
+          "usage": "常与 run、conduct 搭配，表示开展试点。",
+          "example": "The city ran a trial on two bus routes.",
+          "example_zh": "该市在两条公交线路上开展了试点。",
+          "note": "",
+          "importance": 4
+        }
+      ]
+    },
+    "1": {
+      "translation": "诺斯布里奇市议会已批准一项为期三年的计划，保护居民家庭免受夏季高温影响。尽管计划覆盖全市，首批改造将落在老年居民不得不步行往返住所、公交站和社区诊所的路线上。官员表示，这一选择既考虑了步行距离，也考虑了可供歇脚的遮阴处匮乏。",
+      "vocabulary": [
+        {
+          "surface": "approved",
+          "term": "approve",
+          "ipa": "əˈpruːv",
+          "pos": "v.",
+          "definition": "正式批准，核准",
+          "definition_en": "to officially accept or authorize a plan or request",
+          "synonym": "authorize",
+          "usage": "approve a plan 指“批准计划”；approve of 指“赞同”。",
+          "example": "",
+          "example_zh": "",
+          "note": "",
+          "importance": 3
+        },
+        {
+          "surface": "scarcity",
+          "term": "scarcity",
+          "ipa": "ˈskersəti",
+          "pos": "n.",
+          "definition": "稀缺，匮乏",
+          "definition_en": "a state of being in short supply",
+          "synonym": "shortage",
+          "usage": "常用搭配 a scarcity of + 名词。",
+          "example": "The report highlights a scarcity of public seating.",
+          "example_zh": "报告指出公共座椅严重不足。",
+          "note": "",
+          "importance": 5
+        }
+      ]
+    },
+    "2": {
+      "translation": "这一决定源于六条商业街上的试点。传感器同时记录了人行道表面温度与周围气温。研究团队发现，即使官方气象站对两处报告相同气温，两个相邻街区在同一时刻的体感冷热也可能相差悬殊。",
+      "vocabulary": [
+        {
+          "surface": "pavements",
+          "term": "pavement",
+          "ipa": "ˈpeɪvmənt",
+          "pos": "n.",
+          "definition": "人行道（英式）；铺装路面（美式）",
+          "definition_en": "a paved footpath alongside a road",
+          "synonym": "sidewalk",
+          "usage": "此处结合英式拼写 neighbouring，指人行道。",
+          "example": "",
+          "example_zh": "",
+          "note": "surface temperature of pavements 与后文的 surrounding air 构成两项并列测量指标。",
+          "importance": 4
+        },
+        {
+          "surface": "sharply different",
+          "term": "sharply different",
+          "ipa": "",
+          "pos": "phr.",
+          "definition": "截然不同，相差悬殊",
+          "definition_en": "noticeably or dramatically distinct",
+          "synonym": "markedly different",
+          "usage": "sharply 常修饰不同、上升、下降等程度词。",
+          "example": "The same corridor feels sharply different after dusk.",
+          "example_zh": "同一条通道在黄昏后的感受截然不同。",
+          "note": "",
+          "importance": 4
+        }
+      ]
+    },
+    "3": {
+      "translation": "居民协助研究人员标出了他们更愿意过马路或进室内等候的路段。有些路线树冠连绵，另一些则不时被宽阔的车行出入口和毫无遮蔽的路口打断。这种分布至关重要，因为最难绕远路的人，往往也最难自主选择出行时间。",
+      "vocabulary": [
+        {
+          "surface": "stretches",
+          "term": "stretch",
+          "ipa": "stretʃ",
+          "pos": "n.",
+          "definition": "（道路、河流等的）一段，一片",
+          "definition_en": "a continuous area or section of land, road, or water",
+          "synonym": "segment",
+          "usage": "常构成 a stretch of road / coastline。",
+          "example": "Volunteers mapped the stretches prone to flooding.",
+          "example_zh": "志愿者标出了易积水的路段。",
+          "note": "",
+          "importance": 4
+        },
+        {
+          "surface": "tree canopy",
+          "term": "tree canopy",
+          "ipa": "",
+          "pos": "n. phr.",
+          "definition": "树冠层，绿荫顶盖",
+          "definition_en": "the upper layer formed by tree crowns and leaves",
+          "synonym": "",
+          "usage": "continuous 强调沿线相连，dense 强调枝叶茂密。",
+          "example": "",
+          "example_zh": "",
+          "note": "",
+          "importance": 4
+        },
+        {
+          "surface": "punctuated by",
+          "term": "be punctuated by",
+          "ipa": "",
+          "pos": "v. phr.",
+          "definition": "不时被……打断；点缀着",
+          "definition_en": "to be interrupted at intervals by something",
+          "synonym": "interrupted by",
+          "usage": "常用于声音、事件或空间景观，突出连续状态被隔断。",
+          "example": "The quiet debate was punctuated by brief applause.",
+          "example_zh": "平静的辩论不时被简短的掌声打断。",
+          "note": "",
+          "importance": 5
+        },
+        {
+          "surface": "exposed",
+          "term": "exposed",
+          "ipa": "ɪkˈspoʊzd",
+          "pos": "adj.",
+          "definition": "无遮蔽的，暴露在外的",
+          "definition_en": "left unprotected from sun, wind, or weather",
+          "synonym": "unsheltered",
+          "usage": "be exposed to + 阳光/风险/噪音。",
+          "example": "The platform is fully exposed to the afternoon sun.",
+          "example_zh": "这座站台完全暴露在午后的阳光下。",
+          "note": "",
+          "importance": 4
+        },
+        {
+          "surface": "junctions",
+          "term": "junction",
+          "ipa": "ˈdʒʌŋkʃən",
+          "pos": "n.",
+          "definition": "路口，交叉点",
+          "definition_en": "a point where two or more roads or routes meet",
+          "synonym": "intersection",
+          "usage": "英式英语常用 junction，美式常用 intersection。",
+          "example": "",
+          "example_zh": "",
+          "note": "",
+          "importance": 3
+        }
+      ]
+    },
+    "4": {
+      "translation": "试点估算，客流量最大且没有顶棚的公交站，每天有超过一半的乘客在正午过后到站。因此，只在上午提供遮阴的候车棚，对在那里等车的人帮助相对有限。工程师眼下正考虑加宽顶棚，以挡住西晒阳光。",
+      "vocabulary": [
+        {
+          "surface": "uncovered",
+          "term": "uncovered",
+          "ipa": "ʌnˈkʌvərd",
+          "pos": "adj.",
+          "definition": "无顶棚的，露天的",
+          "definition_en": "not having a roof or protective covering",
+          "synonym": "open-air",
+          "usage": "反义词为 covered（如 a covered walkway）。",
+          "example": "",
+          "example_zh": "",
+          "note": "",
+          "importance": 3
+        },
+        {
+          "surface": "made relatively little difference to",
+          "term": "make little difference to",
+          "ipa": "",
+          "pos": "v. phr.",
+          "definition": "对……几乎没有影响",
+          "definition_en": "to have only a minimal effect on someone or something",
+          "synonym": "",
+          "usage": "little 表否定倾向；relatively 进一步限定程度。",
+          "example": "The minor fare cut made little difference to ridership.",
+          "example_zh": "小幅降价对客流量几乎没有影响。",
+          "note": "",
+          "importance": 5
+        }
+      ]
+    },
+    "5": {
+      "translation": "市议会原本打算按各区居住人口比例分配资金，但在逐街比对步行路线后改变了做法。一个区即使拥有大型公园，居民前往商店、诊所或公共交通的沿途仍可能缺乏遮阴。",
+      "vocabulary": [
+        {
+          "surface": "allocate",
+          "term": "allocate",
+          "ipa": "ˈæləkeɪt",
+          "pos": "v.",
+          "definition": "分配，拨给（资金、资源）",
+          "definition_en": "to distribute resources or funds for a particular purpose",
+          "synonym": "earmark",
+          "usage": "allocate A to B（拨给某方）；allocate A for B（用于某途）。",
+          "example": "The council allocated extra funds to street maintenance.",
+          "example_zh": "市议会向街道维护拨付了额外资金。",
+          "note": "",
+          "importance": 5
+        },
+        {
+          "surface": "in proportion to",
+          "term": "in proportion to",
+          "ipa": "",
+          "pos": "prep. phr.",
+          "definition": "按……的比例，与……成正比",
+          "definition_en": "according to the relative size or amount of something",
+          "synonym": "proportional to",
+          "usage": "后接作为分配或比较依据的数量名词。",
+          "example": "Seats are assigned in proportion to district population.",
+          "example_zh": "席位按各区人口比例分配。",
+          "note": "",
+          "importance": 5
+        },
+        {
+          "surface": "at street level",
+          "term": "at street level",
+          "ipa": "",
+          "pos": "prep. phr.",
+          "definition": "在街道尺度上，落实到街头层面",
+          "definition_en": "at the granular scale of individual streets; on the ground floor",
+          "synonym": "",
+          "usage": "此处指分析尺度，也可指建筑的“临街一层”。",
+          "example": "",
+          "example_zh": "",
+          "note": "",
+          "importance": 4
+        }
+      ]
+    },
+    "6": {
+      "translation": "首批措施中，有一部分有意保持克制。作业人员会将长椅挪动几米，在无遮蔽的入口装上遮阳篷，并修好停用多年的公共饮水机。植树仍是计划的一部分，但新栽树苗无法像位置得当的遮阳棚那样立刻提供阴凉。",
+      "vocabulary": [
+        {
+          "surface": "deliberately modest",
+          "term": "modest",
+          "ipa": "ˈmɑːdɪst",
+          "pos": "adj.",
+          "definition": "（规模、幅度）不大的，克制的",
+          "definition_en": "relatively small or limited in scale or ambition",
+          "synonym": "restrained",
+          "usage": "外刊高频熟词僻义，并非指“谦虚的”。",
+          "example": "The first phase targets a modest drop in peak demand.",
+          "example_zh": "第一阶段只力争小幅降低峰值需求。",
+          "note": "",
+          "importance": 5
+        },
+        {
+          "surface": "awnings",
+          "term": "awning",
+          "ipa": "ˈɔːnɪŋ",
+          "pos": "n.",
+          "definition": "遮阳篷，雨篷",
+          "definition_en": "a sheet of canvas or cover projecting above a window or door",
+          "synonym": "",
+          "usage": "常与 put up（架设）、retract（收起）搭配。",
+          "example": "",
+          "example_zh": "",
+          "note": "",
+          "importance": 4
+        },
+        {
+          "surface": "water fountains",
+          "term": "water fountain",
+          "ipa": "",
+          "pos": "n. phr.",
+          "definition": "公共直饮水机",
+          "definition_en": "a public fixture that supplies drinking water",
+          "synonym": "drinking fountain",
+          "usage": "也可指观赏喷泉，此处按高温出行语境取饮水设施义。",
+          "example": "",
+          "example_zh": "",
+          "note": "",
+          "importance": 4
+        },
+        {
+          "surface": "out of service",
+          "term": "out of service",
+          "ipa": "",
+          "pos": "prep. phr.",
+          "definition": "停用，发生故障无法使用",
+          "definition_en": "temporarily unavailable or not functioning",
+          "synonym": "out of order",
+          "usage": "多用于公共设施、电梯、列车等。",
+          "example": "The station lift has been out of service since Monday.",
+          "example_zh": "车站电梯自周一以来一直停用。",
+          "note": "",
+          "importance": 4
+        }
+      ]
+    },
+    "7": {
+      "translation": "商户被问及愿意自行维护哪些改造设施。几家商户表示可以给店门前花槽里的植物浇水，前提是市议会提供补种绿植和明确的时间表。另一些商户则认为，节假日期间店里现场值守人手较少，共同聘用一家承包商会更可靠。",
+      "vocabulary": [
+        {
+          "surface": "planters",
+          "term": "planter",
+          "ipa": "ˈplæntər",
+          "pos": "n.",
+          "definition": "花槽，大型种植箱",
+          "definition_en": "a decorative container in which plants are grown",
+          "synonym": "",
+          "usage": "区别于指人的“种植园主”。",
+          "example": "",
+          "example_zh": "",
+          "note": "",
+          "importance": 4
+        },
+        {
+          "surface": "premises",
+          "term": "premises",
+          "ipa": "ˈpremɪsɪz",
+          "pos": "n.",
+          "definition": "经营场所，房产及附属场地",
+          "definition_en": "a house or building together with its land and outbuildings",
+          "synonym": "site",
+          "usage": "此义项恒用复数；on the premises 表示“在场所内”。",
+          "example": "Deliveries are received at the rear of the premises.",
+          "example_zh": "货物统一在店铺后方签收。",
+          "note": "",
+          "importance": 5
+        },
+        {
+          "surface": "provided",
+          "term": "provided",
+          "ipa": "prəˈvaɪdɪd",
+          "pos": "conj.",
+          "definition": "前提是，只要",
+          "definition_en": "on the condition that",
+          "synonym": "as long as",
+          "usage": "后接完整条件从句，也可写作 provided that。",
+          "example": "We can join, provided the schedule stays flexible.",
+          "example_zh": "只要日程保持灵活，我们就能参与。",
+          "note": "",
+          "importance": 5
+        },
+        {
+          "surface": "on site",
+          "term": "on site",
+          "ipa": "",
+          "pos": "prep. phr.",
+          "definition": "在现场，驻场",
+          "definition_en": "physically present at the place of work",
+          "synonym": "",
+          "usage": "作前置定语时加连字符：on-site staff。",
+          "example": "",
+          "example_zh": "",
+          "note": "",
+          "importance": 3
+        }
+      ]
+    },
+    "8": {
+      "translation": "拨给维护的资金少于新建工程。这一差距也是规划人员持续跟踪每项设施全生命周期成本的原因之一。如果一座遮阳棚每遇强风暴就得维修，或清洁它必须动用专用车辆，低廉的初始价格就可能具有误导性。",
+      "vocabulary": [
+        {
+          "surface": "over its expected life",
+          "term": "over something’s expected life",
+          "ipa": "",
+          "pos": "prep. phr.",
+          "definition": "在预计使用寿命内",
+          "definition_en": "throughout the period an asset is expected to remain usable",
+          "synonym": "",
+          "usage": "设施使用寿命也常作 service life。",
+          "example": "The pump may need two overhauls over its expected life.",
+          "example_zh": "这台水泵在预计寿命内可能需要两次大修。",
+          "note": "",
+          "importance": 4
+        },
+        {
+          "surface": "prove misleading",
+          "term": "prove misleading",
+          "ipa": "",
+          "pos": "v. phr.",
+          "definition": "事实证明具有误导性",
+          "definition_en": "to turn out to give a false impression",
+          "synonym": "",
+          "usage": "prove 作系动词，后直接接形容词，主动表被动意味。",
+          "example": "Early estimates often prove misleading.",
+          "example_zh": "早期估算往往会被证明具有误导性。",
+          "note": "",
+          "importance": 5
+        }
+      ]
+    },
+    "9": {
+      "translation": "下一阶段将把改造路段的客流量变化，与尚未实施改造的类似街道作对照。研究人员会在相同时段统计到访人次，并区分上学日与假期；同时还会询问行人，改造是否让他们愿意在户外多停留、改走别的路线，或只是感觉更舒适。",
+      "vocabulary": [
+        {
+          "surface": "footfall",
+          "term": "footfall",
+          "ipa": "ˈfʊtfɔːl",
+          "pos": "n.",
+          "definition": "（商业街、场所的）行人客流量",
+          "definition_en": "the number of people entering or passing through a place",
+          "synonym": "pedestrian traffic",
+          "usage": "商业/城市报道高频词，作“客流量”时不可数。",
+          "example": "Footfall climbed sharply after the square reopened.",
+          "example_zh": "广场重新开放后客流量大幅攀升。",
+          "note": "后文 those 指代 changes in footfall，构成同类对比。",
+          "importance": 5
+        },
+        {
+          "surface": "treated",
+          "term": "treat",
+          "ipa": "triːt",
+          "pos": "v.",
+          "definition": "对（试验对象）施加干预、处理",
+          "definition_en": "to apply an intervention or measure to a site or group",
+          "synonym": "",
+          "usage": "社会实验与公共政策语境常用，对应对照组 control group。",
+          "example": "",
+          "example_zh": "",
+          "note": "",
+          "importance": 4
+        }
+      ]
+    },
+    "10": {
+      "translation": "当地倡议者要求团队按社区和一天中的不同时段公布结果。全市平均值可能掩盖某条人流密集路线上的成功干预；如果工程完工后市里碰巧遇上一个偏凉爽的夏天，平均值也可能让效果欠佳的措施显得比实际更好。",
+      "vocabulary": [
+        {
+          "surface": "obscure",
+          "term": "obscure",
+          "ipa": "əbˈskjʊr",
+          "pos": "v.",
+          "definition": "掩盖，使难以察觉",
+          "definition_en": "to conceal or make harder to see or understand",
+          "synonym": "mask",
+          "usage": "常接 trend、difference、gap；作形容词意为“鲜为人知的”。",
+          "example": "National averages often obscure sharp regional gaps.",
+          "example_zh": "全国平均值常常掩盖显著的地区差距。",
+          "note": "",
+          "importance": 5
+        },
+        {
+          "surface": "intervention",
+          "term": "intervention",
+          "ipa": "ˌɪntərˈvenʃən",
+          "pos": "n.",
+          "definition": "干预措施，介入行动",
+          "definition_en": "a deliberate action taken to improve a situation",
+          "synonym": "measure",
+          "usage": "公共政策与医学报道高频词，常与 evaluate、test 搭配。",
+          "example": "",
+          "example_zh": "",
+          "note": "",
+          "importance": 4
+        }
+      ]
+    },
+    "11": {
+      "translation": "项目还预留了一笔小额经费，用于落实轮椅和助行架使用者提出的改动。一处遮阳设施在图纸上或许显得很有效，但一旦有几个人在下面候车，留给助行器具的空间可能就所剩无几。市议会将在现场测试布局后，再订购更多同款设施。",
+      "vocabulary": [
+        {
+          "surface": "allowance",
+          "term": "allowance",
+          "ipa": "əˈlaʊəns",
+          "pos": "n.",
+          "definition": "预留经费，津贴，限额",
+          "definition_en": "an amount of money or space set aside for a purpose",
+          "synonym": "provision",
+          "usage": "常用 allowance for + 用途/变动。",
+          "example": "The budget includes an allowance for unexpected repairs.",
+          "example_zh": "预算中为意外维修预留了一笔经费。",
+          "note": "",
+          "importance": 5
+        },
+        {
+          "surface": "provide little room for",
+          "term": "provide little room for",
+          "ipa": "",
+          "pos": "v. phr.",
+          "definition": "几乎不给……留出空间/余地",
+          "definition_en": "to leave almost no space or margin for something",
+          "synonym": "",
+          "usage": "room 表示“空间、余地”时不可数；little 表否定。",
+          "example": "The narrow entry provides little room for wheelchairs.",
+          "example_zh": "狭窄的入口几乎没有给轮椅留出空间。",
+          "note": "",
+          "importance": 5
+        },
+        {
+          "surface": "mobility aid",
+          "term": "mobility aid",
+          "ipa": "",
+          "pos": "n. phr.",
+          "definition": "助行器具",
+          "definition_en": "a device that helps a person move around",
+          "synonym": "assistive device",
+          "usage": "统称轮椅、助行架（walking frame）、手杖等。",
+          "example": "",
+          "example_zh": "",
+          "note": "",
+          "importance": 4
+        }
+      ]
+    },
+    "12": {
+      "translation": "规划人员还同意记录某些方案被否决的原因：遮阳篷可能挡住店铺招牌，也可能伸到公交专用车道上方太远。由此形成的记录可帮助其他区更快拍板，因为他们能清楚看到当时受哪些条件制约，以及另一种设计是否解决了问题。",
+      "vocabulary": [
+        {
+          "surface": "obstruct",
+          "term": "obstruct",
+          "ipa": "əbˈstrʌkt",
+          "pos": "v.",
+          "definition": "遮挡，阻挡，妨碍",
+          "definition_en": "to block a view, passage, or movement",
+          "synonym": "block",
+          "usage": "可接 a view、an entrance、traffic 或 justice。",
+          "example": "Tall hedges can obstruct drivers' view at corners.",
+          "example_zh": "高大的树篱在拐角处可能遮挡司机视线。",
+          "note": "",
+          "importance": 5
+        },
+        {
+          "surface": "constraints",
+          "term": "constraint",
+          "ipa": "kənˈstreɪnt",
+          "pos": "n.",
+          "definition": "限制，约束条件",
+          "definition_en": "a limitation or restriction on what can be done",
+          "synonym": "limitation",
+          "usage": "常构成 budget constraints；与 apply 搭配意为“适用、起作用”。",
+          "example": "Planners listed the physical constraints at each site.",
+          "example_zh": "规划人员列出了每个点位的空间限制条件。",
+          "note": "",
+          "importance": 5
+        }
+      ]
+    },
+    "13": {
+      "translation": "官员预计，到第一个夏季结束时，掌握的证据将足以在几种方案间作出选择。随后他们会评估人手配置、日常维护和季节性需求，判断是否足以支撑各点位的投入。更长远的目标，是在城市更换候车棚或改造普通街道时复用这些证据。",
+      "vocabulary": [
+        {
+          "surface": "upkeep",
+          "term": "upkeep",
+          "ipa": "ˈʌpkiːp",
+          "pos": "n.",
+          "definition": "日常维护，保养费用",
+          "definition_en": "the process or cost of keeping something in good condition",
+          "synonym": "maintenance",
+          "usage": "不可数名词，较 maintenance 略口语简练，常作 upkeep of。",
+          "example": "High upkeep costs forced the park to close the pool.",
+          "example_zh": "高昂的维护费用迫使公园关闭了泳池。",
+          "note": "",
+          "importance": 5
+        },
+        {
+          "surface": "justified",
+          "term": "justify",
+          "ipa": "ˈdʒʌstɪfaɪ",
+          "pos": "v.",
+          "definition": "证明……合理，使……显得物有所值",
+          "definition_en": "to show or prove something to be reasonable or warranted",
+          "synonym": "warrant",
+          "usage": "justify the cost / expense / risk 是外刊极高频搭配。",
+          "example": "The energy savings quickly justified the upgrade.",
+          "example_zh": "节省下来的电费很快证明这次升级物有所值。",
+          "note": "",
+          "importance": 5
+        }
+      ]
+    },
+    "14": {
+      "translation": "副市长表示，这项工作的成效将由一次普通出行中最热那一段的变化来评判。对一位能自己走到药店的居民来说，两张位置得当的长椅，可能比全区平均气温下降更有帮助。正因如此，市政府既测气温，也测出行路线。",
+      "vocabulary": [
+        {
+          "surface": "well-positioned",
+          "term": "well-positioned",
+          "ipa": "",
+          "pos": "adj.",
+          "definition": "位置得当的；处于有利地位的",
+          "definition_en": "placed in an advantageous or effective location",
+          "synonym": "well-placed",
+          "usage": "也可引申指企业“具备有利竞争位置”。",
+          "example": "",
+          "example_zh": "",
+          "note": "",
+          "importance": 3
+        }
+      ]
+    }
+  },
+  "guide": {
+    "title": "城市如何为行人降温",
+    "branches": [
+      {
+        "label": "试点与选址",
+        "points": [
+          {
+            "end_paragraph": 1,
+            "label": "优先改善老年人必经路线",
+            "summary": "以市议会批准三年防暑计划起笔，说明首批改造优先覆盖老年人往返住所、公交站与诊所的路线，点出距离与遮阴匮乏两项依据。"
+          },
+          {
+            "end_paragraph": 3,
+            "label": "相邻街段热感与遮阴差异悬殊",
+            "summary": "先用传感器数据揭示气象站同温下的体感差异，再借居民标绘说明树冠中断的分布，点明最难绕路者也最难调整出行时间。"
+          },
+          {
+            "end_paragraph": 5,
+            "label": "拨款依据转向街道步行路线",
+            "summary": "以午后客流说明遮阴须对准实际使用时段，再以“大公园不等于沿途有荫”的对照，解释市议会为何放弃按人口平均分配资金。"
+          }
+        ]
+      },
+      {
+        "label": "改造与维护",
+        "points": [
+          {
+            "end_paragraph": 6,
+            "label": "先做见效快的轻量级改造",
+            "summary": "列举挪长椅、装遮阳篷、修饮水机等克制举措，并以新栽树木难以及时成荫作对照，说明短期见效设施的必要性。"
+          },
+          {
+            "end_paragraph": 8,
+            "label": "维护能力与全寿命成本影响选型",
+            "summary": "结合商户自行养护的条件与节假日人手短缺，引出维护预算低于新建的差距，强调选型不能只看低廉的初始价格。"
+          }
+        ]
+      },
+      {
+        "label": "评估与决策",
+        "points": [
+          {
+            "end_paragraph": 10,
+            "label": "按街区与时段检验真实成效",
+            "summary": "说明设置未改造街道作对照的评估方法，并借倡议者诉求指出全市均值可能掩盖局部成效或受凉夏干扰。"
+          },
+          {
+            "end_paragraph": 12,
+            "label": "现场验无障碍并留存否决记录",
+            "summary": "以助行器具空间需求说明现场测试的必要，并交代记录否决原因如何帮助其他区更快识别约束条件。"
+          },
+          {
+            "end_paragraph": 14,
+            "label": "以最热时段步行体验衡量成败",
+            "summary": "交代首夏数据如何支撑长期设计复用，最后以“去药店的两张长椅”收束，回应全篇“既测气温也测路线”的主旨。"
+          }
+        ]
+      }
+    ],
+    "exercises": [
+      {
+        "prompt_zh": "图书馆原本打算按各学院学生人数比例分配研讨室。",
+        "cue": "allocate; in proportion to",
+        "answer_en": "The library had initially planned to allocate seminar rooms in proportion to the number of students in each faculty."
+      },
+      {
+        "prompt_zh": "低廉的初始报价往往会证明具有误导性，因此团队在预算中预留了一笔维护经费。",
+        "cue": "prove misleading; allowance for",
+        "answer_en": "A low initial quote can often prove misleading, so the team built an allowance for upkeep into the budget."
+      }
+    ]
+  },
+  "analyses": [
+    {
+      "id": 3,
+      "importance": 5,
+      "segments": [
+        {"kind": "main", "text": "That pattern mattered"},
+        {"kind": "green", "text": " because the people "},
+        {"kind": "blue", "text": "who were least able to take a longer route"},
+        {"kind": "green", "text": " also tended to have the fewest choices "},
+        {"kind": "blue", "text": "about when to travel"},
+        {"kind": "plain", "text": "."}
+      ],
+      "context": "承接前句对树冠连绵与路口无遮蔽分布的对比，将空间现象引向弱势群体的出行公平问题。",
+      "core": "That pattern mattered 表示这种分布之所以重要；because 引导原因状语从句，从句主干为 the people also tended to have the fewest choices。",
+      "details": [
+        "who were least able to take a longer route 是定语从句，插入主语与谓语之间，精准限定 the people。",
+        "about when to travel 是“介词 + 疑问词 + 不定式”结构，后置修饰 choices。",
+        "least 与 fewest 呼应，叠加 also，突出“不能绕路”和“不能错峰”两重劣势落在同一群人身上。"
+      ],
+      "meaning": "这种分布之所以至关重要，是因为最难绕远路的人，往往也最难自主选择出行时间。"
+    },
+    {
+      "id": 8,
+      "importance": 5,
+      "segments": [
+        {"kind": "main", "text": "A low initial price may prove misleading"},
+        {"kind": "green", "text": " if a shelter has to be repaired "},
+        {"kind": "blue", "text": "after every strong storm"},
+        {"kind": "orange", "text": " or "},
+        {"kind": "green", "text": "if cleaning it requires a special vehicle"},
+        {"kind": "plain", "text": "."}
+      ],
+      "context": "紧接全生命周期成本追踪的论点，用两个具体维护场景论证为何不能只凭采购低价拍板。",
+      "core": "A low initial price may prove misleading 是主句，prove 作系动词，may 保留审慎语气。",
+      "details": [
+        "or 连接两个并列的 if 条件状语从句，分别给出“频繁维修”与“特殊清洁”两种隐性成本。",
+        "第二个从句以动名词短语 cleaning it 作主语，紧凑自然。",
+        "prove + 形容词在英文报道中常表示“事后证明……”，比 is 更具客观推进感。"
+      ],
+      "meaning": "如果一座遮阳棚每遇强风暴就得维修，或者清洁它需要专用车辆，低廉的初始价格就可能具有误导性。"
+    },
+    {
+      "id": 12,
+      "importance": 4,
+      "segments": [
+        {"kind": "main", "text": "The resulting record could help other districts make faster decisions,"},
+        {"kind": "green", "text": " since they will be able to see "},
+        {"kind": "purple", "text": "which constraints applied"},
+        {"kind": "orange", "text": " and "},
+        {"kind": "purple", "text": "whether a different design solved the problem"},
+        {"kind": "plain", "text": "."}
+      ],
+      "context": "紧接“遮阳篷挡招牌、伸入公交道”的否决案例，说明留存失败记录的跨区复用价值。",
+      "core": "The resulting record could help other districts make faster decisions；since 引导原因状语从句。",
+      "details": [
+        "resulting 作前置定语，简洁回指前文“记录否决原因”所产生的档案。",
+        "see 后由 and 连接两个并列宾语从句：which constraints applied（受何制约）与 whether a different design solved the problem（替代方案是否奏效）。",
+        "apply 在此处作不及物动词，意为“适用、起约束作用”。"
+      ],
+      "meaning": "由此形成的记录可帮助其他区更快拍板，因为他们能清楚看到当时受哪些条件制约，以及另一种设计是否解决了问题。"
+    }
+  ]
+}

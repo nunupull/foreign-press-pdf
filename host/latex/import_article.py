@@ -11,11 +11,20 @@ import tempfile
 
 
 PROJECT = Path(__file__).resolve().parent
-TEX_SPECIAL = str.maketrans({
-    "\\": r"\textbackslash{}", "{": r"\{", "}": r"\}", "$": r"\$",
-    "&": r"\&", "#": r"\#", "%": r"\%", "_": r"\_",
-    "~": r"\textasciitilde{}", "^": r"\textasciicircum{}",
-})
+try:
+    from texutil import TEX_SPECIAL, command, plain
+except ImportError:
+    TEX_SPECIAL = str.maketrans({
+        "\\": r"\textbackslash{}", "{": r"\{", "}": r"\}", "$": r"\$",
+        "&": r"\&", "#": r"\#", "%": r"\%", "_": r"\_",
+        "~": r"\textasciitilde{}", "^": r"\textasciicircum{}",
+    })
+
+    def plain(text):
+        return text.translate(TEX_SPECIAL)
+
+    def command(name, *args):
+        return "\\" + name + "".join("{" + arg + "}" for arg in args)
 ANALYSIS_COLORS = {
     "main": "AnalysisMain", "blue": "AnalysisBlue",
     "purple": "AnalysisPurple", "green": "AnalysisGreen",
@@ -39,14 +48,6 @@ class Paragraph:
     headings: list[str] = field(default_factory=list)
     translation: list[str] = field(default_factory=list)
     vocabulary: list[list[str]] = field(default_factory=list)
-
-
-def plain(text):
-    return text.translate(TEX_SPECIAL)
-
-
-def command(name, *args):
-    return "\\" + name + "".join("{" + arg + "}" for arg in args)
 
 
 def inline(text, notes=None, *, analysis=False, enabled=True, key="Key"):

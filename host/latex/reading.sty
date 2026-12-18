@@ -8,23 +8,71 @@
 
 \RequirePackage{xeCJK}
 \RequirePackage[a4paper,left=14mm,right=14mm,top=19.9mm,bottom=16.8mm]{geometry}
-\RequirePackage{xcolor,graphicx,eso-pic,paracol,lettrine,pifont,fix-cm}
+\RequirePackage{xcolor,graphicx,eso-pic,lettrine,pifont,fix-cm}
 \RequirePackage{ragged2e}
 \RequirePackage{hyperref}
 
-% Replace these faces here if you have the original typefaces.
-\setmainfont{SourceSerifPro-Regular.otf}[
-  BoldFont=SourceSerifPro-Semibold.otf,
-  ItalicFont=texgyretermes-italic.otf,
-  BoldItalicFont=texgyretermes-bolditalic.otf]
-\setsansfont{texgyreheros-regular.otf}[
-  BoldFont=texgyreheros-bold.otf,
-  ItalicFont=texgyreheros-italic.otf,
-  BoldItalicFont=texgyreheros-bolditalic.otf]
-\newfontfamily\ReadingIPAfont{CharisSIL-Regular.ttf}
-\setCJKmainfont{FandolSong-Regular.otf}[
-  BoldFont=FandolSong-Bold.otf,ItalicFont=FandolKai-Regular.otf]
-\setCJKsansfont{FandolHei-Regular.otf}[BoldFont=FandolHei-Bold.otf]
+% Font setup with graceful fallbacks across Tectonic, TeX Live, MiKTeX, and Windows/macOS/Linux.
+\IfFontExistsTF{SourceSerifPro-Regular.otf}{%
+  \IfFontExistsTF{SourceSerifPro-It.otf}{%
+    \IfFontExistsTF{SourceSerifPro-SemiboldIt.otf}{%
+      \setmainfont{SourceSerifPro-Regular.otf}[
+        BoldFont=SourceSerifPro-Semibold.otf,
+        ItalicFont=SourceSerifPro-It.otf,
+        BoldItalicFont=SourceSerifPro-SemiboldIt.otf]
+    }{%
+      \setmainfont{SourceSerifPro-Regular.otf}[
+        BoldFont=SourceSerifPro-Semibold.otf,
+        ItalicFont=SourceSerifPro-It.otf,
+        BoldItalicFont=SourceSerifPro-It.otf]
+    }%
+  }{%
+    \setmainfont{SourceSerifPro-Regular.otf}[
+      BoldFont=SourceSerifPro-Semibold.otf,
+      ItalicFont=texgyretermes-italic.otf,
+      BoldItalicFont=texgyretermes-bolditalic.otf]
+  }%
+}{%
+  \IfFontExistsTF{texgyretermes-regular.otf}{%
+    \setmainfont{texgyretermes-regular.otf}[
+      BoldFont=texgyretermes-bold.otf,
+      ItalicFont=texgyretermes-italic.otf,
+      BoldItalicFont=texgyretermes-bolditalic.otf]
+  }{%
+    \IfFontExistsTF{Georgia}{\setmainfont{Georgia}}{\setmainfont{Times New Roman}}%
+  }%
+}
+\IfFontExistsTF{texgyreheros-regular.otf}{%
+  \setsansfont{texgyreheros-regular.otf}[
+    BoldFont=texgyreheros-bold.otf,
+    ItalicFont=texgyreheros-italic.otf,
+    BoldItalicFont=texgyreheros-bolditalic.otf]
+}{%
+  \IfFontExistsTF{Segoe UI}{\setsansfont{Segoe UI}}{\setsansfont{Arial}}%
+}
+\IfFontExistsTF{CharisSIL-Regular.ttf}{%
+  \newfontfamily\ReadingIPAfont{CharisSIL-Regular.ttf}
+}{%
+  \IfFontExistsTF{Segoe UI}{\newfontfamily\ReadingIPAfont{Segoe UI}}{\newfontfamily\ReadingIPAfont{Arial}}%
+}
+\xeCJKsetup{AutoFallBack=true}
+\IfFontExistsTF{FandolSong-Regular.otf}{%
+  \setCJKmainfont{FandolSong-Regular.otf}[
+    BoldFont=FandolSong-Bold.otf,ItalicFont=FandolKai-Regular.otf]
+  \IfFontExistsTF{SimSun}{\setCJKfallbackfamilyfont{\CJKrmdefault}{SimSun}}{%
+    \IfFontExistsTF{Noto Serif SC}{\setCJKfallbackfamilyfont{\CJKrmdefault}{Noto Serif SC}}{}}
+}{%
+  \IfFontExistsTF{Noto Serif SC}{\setCJKmainfont{Noto Serif SC}}{%
+    \IfFontExistsTF{SimSun}{\setCJKmainfont{SimSun}}{\setCJKmainfont{Songti SC}}}
+}
+\IfFontExistsTF{FandolHei-Regular.otf}{%
+  \setCJKsansfont{FandolHei-Regular.otf}[BoldFont=FandolHei-Bold.otf]
+  \IfFontExistsTF{Microsoft YaHei}{\setCJKfallbackfamilyfont{\CJKsfdefault}{Microsoft YaHei}}{%
+    \IfFontExistsTF{Noto Sans SC}{\setCJKfallbackfamilyfont{\CJKsfdefault}{Noto Sans SC}}{}}
+}{%
+  \IfFontExistsTF{Microsoft YaHei}{\setCJKsansfont{Microsoft YaHei}}{%
+    \IfFontExistsTF{Noto Sans SC}{\setCJKsansfont{Noto Sans SC}}{\setCJKsansfont{PingFang SC}}}
+}
 
 \definecolor{ReadingRed}{HTML}{B52219}
 \definecolor{ReadingKicker}{HTML}{D21A10}
@@ -50,8 +98,7 @@
 \setlength{\parskip}{0pt}
 \setlength{\columnsep}{2mm}
 % (210 mm - 28 mm - 2 mm) × .5444 ≈ 98 mm and 82 mm.
-\columnratio{0.544444}
-\footnotelayout{c}
+\IfFileExists{paracol.sty}{\RequirePackage{paracol}\columnratio{0.544444}\footnotelayout{c}}{}
 \hbadness=2500
 \widowpenalty=3500
 \clubpenalty=3500

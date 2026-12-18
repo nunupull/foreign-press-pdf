@@ -1,24 +1,71 @@
-from dataclasses import dataclass, replace
-import re
-import runpy
+"""Reading-group layout planning, sidebar pagination, and LaTeX rendering."""
 
-from article import Paragraph, english_pos, word_count
+from dataclasses import dataclass, replace
+import math
+import re
+
+from article import Figure, Paragraph, english_pos, word_count
+from settings import Settings
+from texutil import command as tex_command, plain as tex_plain
 
 
 COLORS = {
-    "main": "AnalysisMain", "blue": "AnalysisBlue", "purple": "AnalysisPurple",
-    "green": "AnalysisGreen", "orange": "AnalysisOrange",
+    "main": "AnalysisMain",
+    "blue": "AnalysisBlue",
+    "purple": "AnalysisPurple",
+    "green": "AnalysisGreen",
+    "orange": "AnalysisOrange",
 }
-COLUMNS = {"notes": 96, "balanced": 98, "body": 100}
-SPACING = {"compact": (29, 16, 14), "standard": (31.5, 17, 19), "open": (33, 18, 21)}
+
+# Paper geometry: (width_mm, height_mm, margin_lr_mm, gap_mm, top_mm, bottom_mm, font_delta_bp)
+PAPERS = {
+    "a4": (210.0, 297.0, 13.0, 3.0, 19.5, 16.0, 0.0),
+    "b5": (176.0, 250.0, 10.0, 2.5, 17.0, 14.0, -0.6),
+    "tablet": (195.0, 260.0, 11.0, 3.0, 18.0, 14.5, -0.3),
+}
+
+# Column share ratios for body column (wide enough swing so auto-adjust actually resolves overflow).
+COLUMN_RATIOS = {
+    "notes": 0.49,
+    "balanced": 0.545,
+    "body": 0.595,
+}
+# Kept for backwards-compatible inspection (A4 mm values).
+COLUMNS = {name: round((210.0 - 26.0 - 3.0) * ratio, 1) for name, ratio in COLUMN_RATIOS.items()}
+
+# Density presets: (en_size, en_weight, zh_size, zh_weight, spacing_map)
+# spacing_map: {spacing: (en_lead, zh_lead, para_gap)}
+DENSITIES = {
+    "annotate": (11.6, "bold", 8.9, "bold", {
+        "compact": (26.5, 15.0, 13.0),
+        "standard": (29.5, 16.5, 17.5),
+        "open": (31.5, 17.5, 20.0),
+    }),
+    "standard": (10.6, "regular", 8.6, "regular", {
+        "compact": (16.5, 13.0, 10.0),
+        "standard": (18.5, 14.5, 13.0),
+        "open": (20.0, 15.5, 15.5),
+    }),
+    "compact": (9.8, "regular", 8.2, "regular", {
+        "compact": (13.8, 11.8, 8.0),
+        "standard": (14.8, 12.6, 9.8),
+        "open": (16.0, 13.5, 11.5),
+    }),
+}
+
 READING_GROUP_WORDS = 160
 READING_GROUP_PARAGRAPHS = 4
+MAX_CARRY_PER_PAGE = 2
+MIN_CARRY_IMPORTANCE = 4
+
 GLOSSARY_METADATA = {
     "article", "author", "bloomberg", "bloomberg news", "copyright", "date published", "edition", "financial times",
     "ft", "ft weekend", "last updated", "publication date", "published", "published today", "published yesterday",
     "read more", "sign in", "sign up", "subscribe", "subscription", "the financial times", "the ft",
-    "the wall street journal", "updated", "wall street journal", "word count", "wsj",
+    "the wall street journal", "updated", "wall street journal", "word count", "wsj", "the economist",
+    "the new york times", "the guardian", "the atlantic", "the new yorker", "reuters",
 }
+
 IPA_TEXT = re.compile(
     r"/[A-Za-z\u0250-\u02ff .-]*[\u0250-\u02ff][A-Za-z\u0250-\u02ff .-]*/"
     r"|[\u0250-\u02ff]+"
@@ -52,6 +99,8 @@ def merge_candidates(article):
     for before, after in zip(article.blocks, article.blocks[1:]):
         if not isinstance(before, Paragraph) or not isinstance(after, Paragraph) or before.separate or after.separate:
             continue
+        if before.kind != "paragraph" or after.kind != "paragraph":
+            continue
         left, right = word_count(before.text), word_count(after.text)
         if (min(left, right) <= 60 or max(left, right) <= 72) and left + right <= READING_GROUP_WORDS:
             pairs.append(before.id)
@@ -63,6 +112,8 @@ def fallback_joins(article):
     for before, after in zip(article.blocks, article.blocks[1:]):
         if not isinstance(before, Paragraph) or not isinstance(after, Paragraph) or before.separate or after.separate:
             continue
+        if before.kind != "paragraph" or after.kind != "paragraph":
+            continue
         if word_count(before.text) <= 35 and re.match(
             r"(?:This|That|These|Those|It|They|The move|The decision|As a result)\b", after.text,
         ):
@@ -72,8 +123,10 @@ def fallback_joins(article):
 
 def plan_layout(article, proposal=None):
     words = sum(word_count(p.text) for p in article.paragraphs)
-    default = LayoutPlan(join_after=fallback_joins(article),
-                         spacing="compact" if words > 1250 else "open" if words < 220 else "standard")
+    default = LayoutPlan(
+        join_after=fallback_joins(article),
+        spacing="compact" if words > 1250 else "open" if words < 220 else "standard",
+    )
     if not isinstance(proposal, dict):
         return default
     left = proposal.get("join_after")
@@ -81,8 +134,9 @@ def plan_layout(article, proposal=None):
     valid = proposed.intersection(merge_candidates(article))
     columns, spacing, opening = (proposal.get(field) for field in ("columns", "spacing", "opening"))
     return LayoutPlan(
-        frozenset(valid), columns if isinstance(columns, str) and columns in COLUMNS else default.columns,
-        spacing if isinstance(spacing, str) and spacing in SPACING else default.spacing,
+        frozenset(valid),
+        columns if isinstance(columns, str) and columns in COLUMN_RATIOS else default.columns,
+        spacing if isinstance(spacing, str) and spacing in ("compact", "standard", "open") else default.spacing,
         opening if opening in ("drop_cap", "plain") else default.opening,
     )
 
@@ -91,7 +145,7 @@ def reading_groups(article, plan):
     group = []
     total = 0
     for block in article.blocks:
-        if isinstance(block, str):
+        if isinstance(block, (str, Figure)):
             if group:
                 yield group
                 group = []
@@ -99,8 +153,15 @@ def reading_groups(article, plan):
             yield block
             continue
         length = word_count(block.text)
-        if group and (group[-1].separate or block.separate or group[-1].id not in plan.join_after or
-                      len(group) >= READING_GROUP_PARAGRAPHS or total + length > READING_GROUP_WORDS):
+        if group and (
+            group[-1].separate
+            or block.separate
+            or group[-1].kind != "paragraph"
+            or block.kind != "paragraph"
+            or group[-1].id not in plan.join_after
+            or len(group) >= READING_GROUP_PARAGRAPHS
+            or total + length > READING_GROUP_WORDS
+        ):
             yield group
             group = []
             total = 0
@@ -115,15 +176,47 @@ def glossary_label(text):
     return re.sub(r"\W+", " ", label).strip()
 
 
+def _node_pos(index, total):
+    """Return TeX \\ifcase code for tree spine connector: 0=only, 1=first, 2=middle, 3=last."""
+    if total <= 1:
+        return "0"
+    if index == 0:
+        return "1"
+    if index == total - 1:
+        return "3"
+    return "2"
+
+
 class Layout:
-    def __init__(self, importer, metadata):
-        template = runpy.run_path(str(importer))
-        self.plain = template["plain"]
-        self.command = template["command"]
+    def __init__(self, metadata, *, settings=None):
+        self.plain = tex_plain
+        self.command = tex_command
         self.metadata = metadata
+        self.settings = settings or Settings()
         self.cards = []
-        self.seen = set()
+        self.seen_terms = {}  # lemma -> list of (pos, def_cf)
         self.highlights = None
+
+    def _is_duplicate(self, word):
+        lemma = glossary_label(word.term)
+        surf = glossary_label(word.surface)
+        if not lemma or lemma in self.metadata or surf in self.metadata:
+            return True
+        prior = self.seen_terms.get(lemma)
+        if not prior:
+            return False
+        pos = english_pos(word.pos)
+        # Allow a second card for the exact same lemma only when part of speech clearly differs.
+        for prev_pos, prev_def in prior:
+            if not pos or not prev_pos or pos == prev_pos:
+                return True
+            if prev_def == word.definition.casefold():
+                return True
+        return False
+
+    def _record_term(self, word):
+        lemma = glossary_label(word.term)
+        self.seen_terms.setdefault(lemma, []).append((english_pos(word.pos), word.definition.casefold()))
 
     def text_command(self, name, *args):
         return self.command(name, *(self.inline_text(value) for value in args))
@@ -138,38 +231,45 @@ class Layout:
         parts.append(self.plain(value[start:]))
         return "".join(parts)
 
-    def annotated(self, source, vocabulary, *, drop_cap=False, draft=False, footnote=False):
+    def annotated(self, source, vocabulary, *, drop_cap=False, draft=False, allow_footnote=False):
+        """Render annotated inline text and return (drop_cap_tex, body_tex, footnote_emitted)."""
         plain, command = self.plain, self.command
         matches = []
         for word in vocabulary:
-            key = (glossary_label(word.term), word.definition.casefold())
-            if key in self.seen or key[0] in self.metadata or glossary_label(word.surface) in self.metadata:
+            if self._is_duplicate(word):
                 continue
             before = r"(?<!\w)" if word.surface[0].isalnum() else ""
             after = r"(?!\w)" if word.surface[-1].isalnum() else ""
             match = re.search(before + re.escape(word.surface) + after, source)
             if match:
-                matches.append((match.start(), match.end(), word, key))
+                matches.append((match.start(), match.end(), word))
         matches.sort(key=lambda item: (item[0], item[0] - item[1], -item[2].importance))
-
-        def position(word, key):
-            self.cards.append(word)
-            self.seen.add(key)
-            return len(self.cards)
 
         cap = ""
         start = 0
         if drop_cap and (match := re.match(r"[A-Za-z](?=[A-Za-z]{2})", source)):
             start = match.end()
             cap = plain(match[0])
+
         pieces = []
         cursor = start
-        note = max((word for _, _, word, _ in matches if footnote and word.note and word.importance == 5),
-                   key=lambda word: word.importance, default=None)
-        for left, right, word, key in matches:
-            if key in self.seen:
+        footnote_emitted = False
+        best_note_word = None
+        if allow_footnote:
+            # Prefer a note belonging to a high-importance entry that will actually be kept.
+            candidates = []
+            for left, right, word in matches:
+                if word.note and word.importance >= 4:
+                    candidates.append(word)
+            if candidates:
+                best_note_word = max(candidates, key=lambda w: w.importance)
+
+        for left, right, word in matches:
+            if self._is_duplicate(word):
                 continue
-            index = position(word, key)
+            self.cards.append(word)
+            self._record_term(word)
+            index = len(self.cards)
             marker = command("EditionMark", str(index)) if draft else ""
             highlight = self.highlights is None or index in self.highlights
             if left < cursor and not (left == 0 and cursor == start):
@@ -181,16 +281,27 @@ class Layout:
             term = self.text_command("EditionKeyword" if highlight else "EditionUnmarkedKeyword", source[left:right])
             pieces.extend((plain(source[cursor:left]), marker, term))
             cursor = right
-            if note is word:
+            if allow_footnote and not footnote_emitted and word.note and highlight and (
+                word is best_note_word or (self.highlights is not None and word.importance >= 4)
+            ):
                 body = self.text_command("Word", word.term) + " " + self.inline_text(word.note)
                 pieces.append(command("ReadingFootnote", body))
+                footnote_emitted = True
         pieces.append(plain(source[cursor:]))
-        return cap, "".join(pieces)
+        return cap, "".join(pieces), footnote_emitted
 
-    def vocab(self, word):
-        fields = (word.term, english_pos(word.pos), word.definition_en, word.definition,
-                  word.synonym, word.usage, word.example, word.example_zh)
+    def vocab(self, word, *, carried_from=None):
+        badge = f"P{carried_from}" if carried_from is not None else ""
+        def_en = word.definition_en if self.settings.show_en_definition else ""
+        fields = (
+            word.term, english_pos(word.pos), def_en, word.definition,
+            word.synonym, word.usage, word.example, word.example_zh,
+        )
         term, *detail = (self.inline_text(value) for value in fields)
+        if badge:
+            return self.command("EditionSetBadge", self.plain(badge)) + self.command(
+                "EditionVocab", term, self.plain(word.ipa), *detail
+            )
         return self.command("EditionVocab", term, self.plain(word.ipa), *detail)
 
     def analysis(self, item):
@@ -214,81 +325,169 @@ class Layout:
         output.append(self.text_command("AnalysisMeaning", item.meaning))
         return output
 
+    def render_answers(self, guide):
+        return "".join(
+            self.text_command("EditionAnswer", str(number), answer)
+            for number, (_, _, answer) in enumerate(guide.exercises, 1)
+        )
 
     def study_guide(self, guide, display_numbers):
         command, plain = self.command, self.plain
-        outline, branches, exercise_prompts, answers = [], [], [], []
+        outline, branches, exercise_prompts = [], [], []
         colors = ("ReadingBlue", "ReadingGreen", "EditionOutlineRed", "ReadingAnnex", "ReadingExampleBlue")
         previous = 0
-        row = 0
-        for color, (label, points) in zip(colors, guide.branches):
+        total_branches = len(guide.branches)
+        for b_idx, (color, (label, points)) in enumerate(zip(colors, guide.branches)):
             leaves = []
-            branch_first = row + 24
             outline.append(self.text_command("EditionOutlineSection", label))
-            for point in points:
+            total_points = len(points)
+            for p_idx, point in enumerate(points):
                 start, end = display_numbers[previous + 1], display_numbers[point.end_paragraph]
                 reference = f"第 {start} 段" if start == end else f"第 {start} 至 {end} 段"
                 outline.append(self.text_command("EditionOutlinePoint", reference, point.summary))
-                row += 24
-                leaves.append(command("EditionMapLeaf", str(-row), plain(reference), plain(point.label)))
+                leaves.append(command(
+                    "EditionMapLeaf", _node_pos(p_idx, total_points), plain(reference), plain(point.label)
+                ))
                 previous = point.end_paragraph
-            branches.append(command("EditionMapBranch", color, str(-(branch_first + row) // 2),
-                                    str(-row), str(row - branch_first), plain(label), "".join(leaves)))
-        for number, (prompt, cue, answer) in enumerate(guide.exercises, 1):
-            exercise_prompts.append(self.text_command("EditionExercise", str(number), prompt, cue))
-            answers.append(self.text_command("EditionAnswer", str(number), answer))
+            branches.append(command(
+                "EditionMapBranch", _node_pos(b_idx, total_branches), color, plain(label), "".join(leaves)
+            ))
+
+        placement = self.settings.answer_placement
+        show_lines = placement != "inline"
+        for number, (prompt, cue, _) in enumerate(guide.exercises, 1):
+            exercise_prompts.append(command(
+                "EditionExercise", str(number), self.inline_text(prompt), self.inline_text(cue),
+                "1" if show_lines else "0",
+            ))
+        inline_answers = self.render_answers(guide) if placement == "inline" else ""
+        exercise_title = "写作练习\\enspace 汉译英" + ("，二选一" if len(guide.exercises) == 2 else "")
         return [
             r"\begin{EditionGuide}",
+            r"\pdfbookmark[1]{全文复盘}{sec:guide}",
             r"\EditionGuideHeading",
-            command("EditionStudyPanels", "".join(outline), "".join(exercise_prompts), "".join(answers)),
-            command("EditionMindMap", str(row + 14), str(-(24 + row) // 2),
-                    str(-row), str(row - 24), plain(guide.title), "".join(branches)),
+            command(
+                "EditionStudyPanels",
+                "".join(outline),
+                exercise_title,
+                "".join(exercise_prompts),
+                inline_answers,
+                "1" if placement == "end" else "0",
+            ),
+            command("EditionMindMap", plain(guide.title), "".join(branches)),
             r"\end{EditionGuide}",
         ]
 
 
 def sidebar_pages(cards, positions, metrics):
+    """Assign measured vocabulary cards to pages while keeping every page anchored to its own words.
+
+    Current-page cards always pack first (by descending importance). At most MAX_CARRY_PER_PAGE
+    high-importance cards that did not fit on page p-1 may spill onto page p if spare height remains,
+    and they never cascade further or displace page p's own vocabulary.
+
+    Returns (pages_dict, carried_map) where carried_map[card_index] = original_page.
+    """
     last_page = positions["end"]
     capacity = metrics[0]
     pages = {page: [] for page in range(1, last_page + 1)}
     by_page = {}
+    origin = {}
     last_marker_page = 1
     for index in range(1, len(cards) + 1):
         last_marker_page = min(positions.get(index, last_marker_page), last_page)
+        origin[index] = last_marker_page
         by_page.setdefault(last_marker_page, []).append(index)
+
     carry = []
-    for page, entries in pages.items():
+    carried_map = {}
+    for page in range(1, last_page + 1):
         current = by_page.get(page, [])
-        candidates = [*carry, *current]
+        chosen_current = []
         used = 0
-        for index in sorted(candidates, key=lambda i: -cards[i-1].importance):
-            if used + metrics[index] <= capacity:
-                entries.append(index)
-                used += metrics[index]
-        selected = set(entries)
-        carry = [i for i in current if i not in selected][:10]
-        following = by_page.get(page + 1, [])
-        if used < capacity * .88 and len(following) >= 6:
-            while following and used < capacity * .98 and used + metrics[following[0]] <= capacity:
-                index = following.pop(0)
-                entries.append(index)
-                used += metrics[index]
-                if len(following) < 3:
+        for index in sorted(current, key=lambda i: (-cards[i - 1].importance, i)):
+            height = metrics[index]
+            if used + height <= capacity:
+                chosen_current.append(index)
+                used += height
+        selected_current = set(chosen_current)
+
+        chosen_carry = []
+        if carry and used < capacity * 0.92:
+            for index in sorted(carry, key=lambda i: (-cards[i - 1].importance, i)):
+                if len(chosen_carry) >= MAX_CARRY_PER_PAGE:
                     break
-        entries.sort()
-    return pages
+                height = metrics[index]
+                if used + height <= capacity:
+                    chosen_carry.append(index)
+                    carried_map[index] = origin[index]
+                    used += height
+
+        chosen_carry.sort()
+        chosen_current.sort()
+        pages[page] = [*chosen_carry, *chosen_current]
+
+        # Only single-hop high-importance overflow is eligible for the immediately following page.
+        carry = [
+            i for i in current
+            if i not in selected_current and cards[i - 1].importance >= MIN_CARRY_IMPORTANCE
+        ][:MAX_CARRY_PER_PAGE * 2]
+
+    return pages, carried_map
 
 
-def make_latex(work, article, notes, analyses, header, plan=None, *, guide=None, draft=False, highlights=None):
+def _fmt(num):
+    return f"{num:.2f}".rstrip("0").rstrip(".")
+
+
+def make_latex(work, article, notes, analyses, header, plan=None, *, guide=None, draft=False,
+               highlights=None, settings=None, figure_files=None):
+    settings = settings or Settings()
+    figure_files = figure_files or {}
     metadata = GLOSSARY_METADATA | {glossary_label(article.publisher), glossary_label(article.section)}
-    layout = Layout(work / "import_article.py", metadata)
+    layout = Layout(metadata, settings=settings)
     layout.highlights = highlights
     plan = plan or plan_layout(article)
     title_zh, deck_zh = header
-    width = COLUMNS[plan.columns]
+
+    pw, ph, margin, gap, top, bottom, delta = PAPERS.get(settings.paper, PAPERS["a4"])
+    content_width = pw - 2 * margin - gap
+    ratio = COLUMN_RATIOS.get(plan.columns, COLUMN_RATIOS["balanced"])
+    body_width = content_width * ratio
+    sidebar_width = content_width - body_width
+
+    en_size, en_weight, zh_size, zh_weight, spacing_map = DENSITIES.get(settings.density, DENSITIES["annotate"])
+    en_lead, zh_lead, para_gap = spacing_map.get(plan.spacing, spacing_map["standard"])
+    en_size = max(8.5, en_size + delta)
+    zh_size = max(7.6, zh_size + delta * 0.5)
+    en_lead = max(en_size + 2.5, en_lead + delta * 1.4)
+    zh_lead = max(zh_size + 2.5, zh_lead + delta * 0.8)
+
+    total_words = article.total_words
+    read_mins = max(1, math.ceil(total_words / 200))
+    byline_parts = []
+    if article.author:
+        byline_parts.append(f"By {article.author}")
+    if total_words:
+        byline_parts.append(f"{total_words:,} words")
+        byline_parts.append(f"约 {read_mins} 分钟")
+    byline_tex = r"\EditionDot ".join(layout.plain(part) for part in byline_parts)
+    right_header_tex = r"\EditionDot ".join(
+        layout.plain(part) for part in (article.section, article.date) if part
+    )
+
     output = [
-        layout.command("EditionLayout", str(width), *(str(n) for n in SPACING[plan.spacing])),
-        layout.text_command("ReadingSetup", article.publisher, article.section, "", "", "", "", ""),
+        layout.command("EditionPaper", *(_fmt(v) for v in (pw, ph, margin, gap, top, bottom))),
+        layout.command(
+            "EditionLayout",
+            *(_fmt(v) for v in (body_width, sidebar_width, en_size, en_lead, zh_size, zh_lead, para_gap)),
+            en_weight,
+            zh_weight,
+        ),
+        layout.command(
+            "ReadingSetup", layout.plain(article.publisher), right_header_tex,
+            layout.plain(article.date), "", "", str(total_words), "",
+        ),
         layout.command("hypersetup", "pdftitle={" + layout.plain(article.title) + "}"),
     ]
     if draft:
@@ -303,50 +502,125 @@ def make_latex(work, article, notes, analyses, header, plan=None, *, guide=None,
             r"}{\ReadingSource}\else\ReadingSource\fi}",
             r"\endgroup",
         ])
+
     title = layout.annotated(article.title, notes[-1].vocabulary if -1 in notes else [], draft=draft)[1]
     deck = layout.annotated(article.deck, notes[0].vocabulary if 0 in notes else [], draft=draft)[1]
     cover = article.figure
+    lead_file = figure_files.get("lead", f"lead.{cover.ext}" if cover else "")
     output.extend([
-        r"\EditionShortArticle" if sum(word_count(p.text) for p in article.paragraphs) < 170 else "",
+        r"\EditionShortArticle" if total_words < 170 else "",
         r"\begin{EditionBody}",
-        layout.command("EditionBodyHeading", title, layout.plain(title_zh), deck, layout.plain(deck_zh),
-                       "lead.png" if cover else "", layout.plain(cover.caption) if cover else ""),
+        r"\pdfbookmark[1]{正文}{sec:body}",
+        layout.command(
+            "EditionBodyHeading",
+            title,
+            layout.plain(title_zh) if settings.show_translation else "",
+            deck,
+            layout.plain(deck_zh) if settings.show_translation else "",
+            byline_tex,
+            lead_file if cover else "",
+            layout.plain(cover.caption) if cover else "",
+        ),
     ])
+
     display_numbers = {}
     headings = []
     number = 0
+    sub_count = 0
     for group in reading_groups(article, plan):
         if isinstance(group, str):
             headings.append(group)
             continue
+        if isinstance(group, Figure):
+            fig_file = figure_files.get(id(group), "")
+            if fig_file:
+                output.append(layout.command("EditionInlineFigure", fig_file, layout.plain(group.caption)))
+            continue
         number += 1
         for paragraph in group:
             display_numbers[paragraph.id] = number
-        drop_cap = (number == 1 and plan.opening == "drop_cap" and not group[0].separate
-                    and sum(word_count(p.text) for p in group) >= 25)
+        first_kind = group[0].kind
+        drop_cap = (
+            number == 1
+            and first_kind == "paragraph"
+            and plan.opening == "drop_cap"
+            and not group[0].separate
+            and sum(word_count(p.text) for p in group) >= 25
+        )
         cap = ""
         source = []
         translation = ""
+        group_has_footnote = False
         for index, paragraph in enumerate(group):
             detail = notes[paragraph.id]
-            initial, rendered = layout.annotated(paragraph.text, detail.vocabulary,
-                                                 drop_cap=drop_cap and index == 0, draft=draft, footnote=index == 0)
+            initial, rendered, emitted_fn = layout.annotated(
+                paragraph.text,
+                detail.vocabulary,
+                drop_cap=drop_cap and index == 0,
+                draft=draft,
+                allow_footnote=not group_has_footnote,
+            )
+            if emitted_fn:
+                group_has_footnote = True
             if initial:
                 cap = initial
             source.append(rendered)
-            if translation and translation[-1] not in "。！？.!?；;”’\"":
-                translation += "。"
-            translation += detail.translation
-        output.extend(layout.text_command("ReadingSubheading", heading) for heading in headings)
+            if settings.show_translation and detail.translation:
+                if translation and translation[-1] not in "。！？.!?；;”’\"":
+                    translation += "。"
+                translation += detail.translation
+        for heading in headings:
+            sub_count += 1
+            if not draft:
+                output.append(layout.command("pdfbookmark[2]", layout.plain(heading), f"sec:sub-{sub_count}"))
+            output.append(layout.text_command("ReadingSubheading", heading))
         headings.clear()
-        output.append(layout.command("ReadingParagraph", cap, " ".join(source)))
-        output.append(layout.text_command("ReadingTranslation", translation))
+        joined_source = " ".join(source)
+        if first_kind == "quote":
+            output.append(layout.command("EditionQuote", joined_source))
+        elif first_kind == "list_item":
+            raw_bullet = group[0].bullet or "•"
+            bullet_tex = r"\textbullet" if raw_bullet == "•" else layout.plain(raw_bullet)
+            output.append(layout.command("EditionListItem", bullet_tex, joined_source))
+        else:
+            output.append(layout.command("ReadingParagraph", cap, joined_source))
+        if settings.show_translation and translation:
+            output.append(layout.text_command("ReadingTranslation", translation))
+    has_guide = bool(guide and not draft)
+    has_analysis = bool(analyses and not draft)
+    has_standalone_answers = bool(
+        has_guide and not has_analysis and settings.answer_placement == "end" and guide.exercises
+    )
+    if not draft and not has_guide and not has_analysis:
+        output.append(r"\label{EditionLastPage}")
     output.append(r"\end{EditionBody}")
-    if guide and not draft:
-        output.extend(layout.study_guide(guide, display_numbers))
-    if analyses and not draft:
+
+    end_answers = ""
+    if has_guide:
+        guide_lines = layout.study_guide(guide, display_numbers)
+        if not has_analysis and not has_standalone_answers:
+            guide_lines.insert(-1, r"\label{EditionLastPage}")
+        output.extend(guide_lines)
+        if settings.answer_placement == "end" and guide.exercises:
+            end_answers = layout.render_answers(guide)
+    if has_analysis:
         output.append(r"\begin{ReadingAnalysis}")
+        output.append(r"\pdfbookmark[1]{长难句解析}{sec:analysis}")
+        output.append(r"\EditionAnalysisLegend")
         for item in analyses:
             output.extend(layout.analysis(replace(item, id=display_numbers[item.id])))
+        if end_answers:
+            output.append(layout.command("EditionEndAnswers", end_answers))
+            end_answers = ""
+        output.append(r"\label{EditionLastPage}")
         output.append(r"\end{ReadingAnalysis}")
-    return "\n".join(output) + "\n", layout, layout.cards
+    if end_answers and not draft:
+        output.extend([
+            r"\clearpage",
+            r"\begin{EditionGuide}",
+            r"\pdfbookmark[1]{参考译文}{sec:answers}",
+            layout.command("EditionEndAnswers", end_answers),
+            r"\label{EditionLastPage}",
+            r"\end{EditionGuide}",
+        ])
+    return "\n".join(line for line in output if line is not None) + "\n", layout, layout.cards, display_numbers

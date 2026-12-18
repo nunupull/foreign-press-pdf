@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="options.css">
+  <title>设置 · 外刊精读 PDF</title>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <img src="icons/icon-48.png" alt="" width="34" height="34">
+      <div>
+        <h1>外刊精读 PDF · 设置</h1>
+        <p class="subtitle">所有配置与 API Key 仅保存在本机浏览器存储中，由本机助手直连所选模型接口，不经过任何第三方中转。</p>
+      </div>
+    </header>
+
+    <form id="settings-form" novalidate>
+      <section class="card">
+        <h2>模型接口</h2>
+        <div class="field">
+          <label for="preset">服务商预设</label>
+          <select id="preset"></select>
+          <p class="hint" id="preset-hint"></p>
+        </div>
+
+        <div class="api-fields" id="api-fields">
+          <div class="field" id="backend-field" hidden>
+            <label for="backend">接口协议</label>
+            <select id="backend">
+              <option value="openai">OpenAI 兼容（/chat/completions）</option>
+              <option value="gemini">Google Gemini 原生</option>
+              <option value="anthropic">Anthropic Messages</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="base_url">接口地址（Base URL）</label>
+            <input id="base_url" type="url" placeholder="https://api.deepseek.com/v1" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="api_key">API Key</label>
+            <div class="secret-row">
+              <input id="api_key" type="password" placeholder="Ollama 本机模型可留空" autocomplete="off" spellcheck="false">
+              <button type="button" class="secondary" id="toggle-key">显示</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="model" id="model-label">模型名称</label>
+            <input id="model" type="text" placeholder="留空则使用默认模型" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field" id="reasoning-field">
+            <label for="reasoning_effort">推理强度（Codex 可选）</label>
+            <select id="reasoning_effort">
+              <option value="">默认</option>
+              <option value="low">低（更快）</option>
+              <option value="medium">中</option>
+              <option value="high">高</option>
+            </select>
+          </div>
+          <div class="field" id="concurrency-field">
+            <label for="concurrency">分组并发数</label>
+            <select id="concurrency">
+              <option value="1">1（最稳妥 / 低限速）</option>
+              <option value="2">2（均衡）</option>
+              <option value="3">3（推荐，API 更快）</option>
+              <option value="4">4（最高）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="inline-actions">
+          <button type="button" class="secondary" id="test-conn">测试当前配置</button>
+          <span id="test-status" class="status" role="status"></span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>精读内容</h2>
+        <div class="grid-2">
+          <div class="field">
+            <label for="level">词汇难度与标注密度</label>
+            <select id="level">
+              <option value="cet4">四级起步（偏详细，约 12–16 词/条）</option>
+              <option value="cet6">六级 / 考研（约 16–22 词/条）</option>
+              <option value="ielts">雅思 / 托福（推荐，约 20–28 词/条）</option>
+              <option value="gre">GRE / 高阶（精简，约 30–45 词/条）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="accent">音标口音（全篇统一）</label>
+            <select id="accent">
+              <option value="us">美式 IPA（General American）</option>
+              <option value="uk">英式 IPA（RP）</option>
+            </select>
+          </div>
+        </div>
+        <div class="checks">
+          <label class="check"><input id="show_translation" type="checkbox"> 正文附简体中文逐段译文</label>
+          <label class="check"><input id="show_en_definition" type="checkbox"> 词汇卡显示英文词典体释义</label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>PDF 排版与复习</h2>
+        <div class="grid-3">
+          <div class="field">
+            <label for="density">版式密度</label>
+            <select id="density">
+              <option value="annotate">手写批注（大行距 / 半粗）</option>
+              <option value="standard">舒适阅读（标准行距）</option>
+              <option value="compact">省纸紧凑（适合双面打印）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="paper">纸张尺寸</label>
+            <select id="paper">
+              <option value="a4">A4（210 × 297 mm）</option>
+              <option value="b5">B5（176 × 250 mm）</option>
+              <option value="tablet">平板 3:4（195 × 260 mm）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="answer_placement">写作参考译文位置</label>
+            <select id="answer_placement">
+              <option value="end">附于文末（答题区留白）</option>
+              <option value="inline">紧跟题目下方</option>
+              <option value="hidden">不显示参考译文</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>附带导出（与 PDF 一同下载）</h2>
+        <div class="checks">
+          <label class="check"><input id="export_anki" type="checkbox"> Anki 生词表（<code>.tsv</code>，UTF-8，可直接导入 Anki 2.1.54+）</label>
+          <label class="check"><input id="export_markdown" type="checkbox"> 双语精读 Markdown（<code>.md</code>，适合 Cure / Obsidian / Notion）</label>
+          <label class="check"><input id="export_tex" type="checkbox"> LaTeX 正文源码（<code>.tex</code>，便于二次微调）</label>
+        </div>
+      </section>
+
+      <div class="footer-bar">
+        <div class="footer-left">
+          <button type="submit" class="primary" id="save">保存设置</button>
+          <button type="button" class="link" id="reset">恢复默认</button>
+        </div>
+        <span id="save-status" class="status" role="status"></span>
+      </div>
+    </form>
+  </main>
+  <script src="options.js" type="module"></script>
+</body>
+</html>

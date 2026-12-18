@@ -93,8 +93,17 @@ def build(destination, cache, compiler):
                             data = data.rstrip() + b"\r\n..\r\n"
                         release.writestr(prefix + "host/python/" + entry.filename, data)
         with ZipFile(package) as release:
-            required = ("LICENSE", "host/python/python.exe", "host/tectonic.exe", "host/reading-pdf-host.exe",
-                        "host/python/LICENSE.txt", "host/LICENSE-Tectonic.txt")
+            required = (
+                "LICENSE",
+                "host/python/python.exe",
+                "host/tectonic.exe",
+                "host/reading-pdf-host.exe",
+                "host/python/LICENSE.txt",
+                "host/LICENSE-Tectonic.txt",
+                "host/providers.py",
+                "host/settings.py",
+                "extension/options.html",
+            )
             if release.testzip() or not all(prefix + file in release.namelist() for file in required):
                 raise SystemExit("Release archive verification failed")
         output = destination / name

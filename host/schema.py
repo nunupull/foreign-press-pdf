@@ -1,3 +1,6 @@
+"""JSON Schemas for structured model responses."""
+
+
 def obj(**properties):
     return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
 
@@ -8,11 +11,19 @@ def array(items):
 
 STRING = {"type": "string"}
 INTEGER = {"type": "integer"}
+
+BRIEF_SCHEMA = obj(
+    summary_zh=STRING,
+    tone=STRING,
+    glossary=array(obj(source=STRING, zh=STRING)),
+)
+
 VOCABULARY = array(obj(
     surface=STRING, term=STRING, ipa=STRING, pos=STRING, definition=STRING,
     definition_en=STRING, synonym=STRING, example=STRING, example_zh=STRING,
     usage=STRING, note=STRING, importance=INTEGER,
 ))
+
 OUTPUT_SCHEMA = obj(
     title_zh=STRING,
     deck_zh=STRING,

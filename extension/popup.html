@@ -9,23 +9,48 @@
 <body>
   <main>
     <header class="masthead">
-      <img src="icons/icon-48.png" alt="" width="32" height="32">
-      <h1>外刊精读 PDF</h1>
+      <div class="brand">
+        <img src="icons/icon-48.png" alt="" width="28" height="28">
+        <h1>外刊精读 PDF</h1>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="link" id="toggle-paste">粘贴文本</button>
+        <span class="dot" aria-hidden="true">·</span>
+        <button type="button" class="link" id="open-options">设置</button>
+      </div>
     </header>
+
     <button class="primary" id="generate" disabled>将当前文章加入队列</button>
+    <p id="profile" class="profile"></p>
+
+    <section id="paste-panel" class="paste-panel" hidden>
+      <input id="paste-title" type="text" maxlength="200" placeholder="标题（可选，留空自动识别首行）">
+      <textarea id="paste-text" rows="5" placeholder="粘贴英文文章正文（空行分段，支持 # 标题、> 引语、- 列表，至少 60 词）"></textarea>
+      <div class="paste-actions">
+        <button type="button" class="secondary" id="submit-paste">加入队列</button>
+        <button type="button" class="link" id="cancel-paste">收起</button>
+      </div>
+    </section>
+
     <p id="notice" class="notice" role="status" hidden></p>
 
     <section class="queue" aria-labelledby="queue-title">
       <div class="queue-heading">
-        <h2 id="queue-title">生成队列</h2>
-        <span id="count"></span>
+        <div class="queue-meta">
+          <h2 id="queue-title">生成队列</h2>
+          <span id="count"></span>
+        </div>
+        <div class="queue-tools" id="queue-tools" hidden>
+          <button type="button" class="link" id="retry-all" hidden>重试全部</button>
+          <button type="button" class="link" id="clear-done" hidden>清空已完成</button>
+        </div>
       </div>
-      <p id="empty">还没有任务。打开一篇英文文章即可添加。</p>
+      <p id="empty">还没有任务。打开一篇英文文章，或点击右上角「粘贴文本」。</p>
       <ul id="jobs" aria-label="任务"></ul>
     </section>
 
     <footer>
-      <button class="link" id="check">检查本机连接</button>
+      <button type="button" class="link" id="check">检查连接</button>
       <p id="connection" class="notice" role="status" hidden></p>
     </footer>
   </main>

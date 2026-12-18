@@ -1,4 +1,4 @@
-const pdfUrls = new Set();
+const blobUrls = new Set();
 const worker = chrome.runtime.getURL("background.js");
 
 async function cropIllustration(screenshot, crop) {
@@ -10,13 +10,24 @@ async function cropIllustration(screenshot, crop) {
     const height = Math.min(image.height - y, Math.round(crop.height * image.height));
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d", { alpha: false });
-    for (const longest of [650, 480, 350]) {
+    const tryEncode = (longest, mime, quality) => {
       const scale = Math.min(1, longest / Math.max(width, height));
       canvas.width = Math.max(1, Math.round(width * scale));
       canvas.height = Math.max(1, Math.round(height * scale));
+      context.fillStyle = "white";
+      context.fillRect(0, 0, canvas.width, canvas.height);
       context.drawImage(image, x, y, width, height, 0, 0, canvas.width, canvas.height);
-      const png = canvas.toDataURL("image/png").split(",")[1];
-      if (png && png.length <= 290000) return png;
+      const dataUrl = quality !== undefined ? canvas.toDataURL(mime, quality) : canvas.toDataURL(mime);
+      const encoded = dataUrl.split(",")[1];
+      return encoded && encoded.length <= 420000 ? { data: encoded, mime } : null;
+    };
+    if (Math.max(width, height) <= 1000) {
+      const png = tryEncode(1000, "image/png");
+      if (png && png.data.length <= 200000) return png;
+    }
+    for (const [longest, quality] of [[1400, 0.86], [1100, 0.82], [820, 0.78]]) {
+      const jpg = tryEncode(longest, "image/jpeg", quality);
+      if (jpg) return jpg;
     }
   } finally {
     image.close();
@@ -27,21 +38,22 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (message.target !== "download" || sender.id !== chrome.runtime.id ||
       sender.tab || (sender.url && sender.url !== worker)) return;
   if (message.action === "release") {
-    if (pdfUrls.delete(message.url)) URL.revokeObjectURL(message.url);
-    reply({ empty: pdfUrls.size === 0 });
+    if (blobUrls.delete(message.url)) URL.revokeObjectURL(message.url);
+    reply({ empty: blobUrls.size === 0 });
     return;
   }
   if (message.action === "crop") {
-    cropIllustration(message.screenshot, message.crop).then((png) => reply({ png }), () => reply({}));
+    cropIllustration(message.screenshot, message.crop).then((result) => reply(result || {}), () => reply({}));
     return true;
   }
   if (message.action !== "create") return;
   try {
+    const mime = typeof message.mime === "string" && message.mime ? message.mime : "application/pdf";
     const chunks = message.chunks.map((chunk) => Uint8Array.from(atob(chunk), (byte) => byte.charCodeAt(0)));
-    const url = URL.createObjectURL(new Blob(chunks, { type: "application/pdf" }));
-    pdfUrls.add(url);
+    const url = URL.createObjectURL(new Blob(chunks, { type: mime }));
+    blobUrls.add(url);
     reply({ url });
   } catch {
-    reply({ error: "invalid PDF data" });
+    reply({ error: "invalid binary data" });
   }
 });
