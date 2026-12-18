@@ -1,4 +1,6 @@
-export async function extractArticle(pageUrl = location.href) {
+export function extractArticle(pageUrl = location.href) {
+  const fail = (message) => ({ ok: false, message });
+  try {
   const url = new URL(pageUrl);
   const host = url.hostname.toLowerCase();
   const onDomain = (domain) => host === domain || host.endsWith("." + domain);
@@ -20,7 +22,6 @@ export async function extractArticle(pageUrl = location.href) {
   const substack = onDomain("substack.com") || /substack/i.test(meta("generator"));
   const bbc = onDomain("bbc.com") || onDomain("bbc.co.uk");
 
-  const fail = (message) => ({ ok: false, message });
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
     return fail("请打开一篇英文文章，然后加入生成队列。");
   }
@@ -107,7 +108,7 @@ export async function extractArticle(pageUrl = location.href) {
       }
       if (!found.author && item.author) {
         const list = Array.isArray(item.author) ? item.author : [item.author];
-        const names = list.map((a) => (typeof a === "string" ? clean(a) : clean(a?.name))).filter(Boolean);
+        const names = list.map((a) => (typeof a === "string" ? clean(a) : (typeof a?.name === "string" ? clean(a.name) : ""))).filter(Boolean);
         if (names.length) found.author = names.slice(0, 3).join(", ");
       }
     };
@@ -137,7 +138,8 @@ export async function extractArticle(pageUrl = location.href) {
   const excluded = [
     "nav", "aside", "footer", "header", "figure", "figcaption", "form", "dialog", "button",
     '[role="navigation"]', '[role="complementary"]', '[role="dialog"]',
-    "[data-ad-unit]", "[data-testid*='ad-']", '[data-component="newsletter"]', '[data-component="related"]',
+    "[data-ad-unit]", '[data-testid^="ad-"]', '[data-testid="ad"]', '[data-testid$="-ad"]',
+    '[data-component="newsletter"]', '[data-component="related"]',
     '[itemprop="datePublished"]', '[itemprop="dateModified"]', '[data-testid="article-byline"]',
     '[data-testid="publication-date"]', '[data-component="article-meta"]', '[data-testid="byline"]',
     ".article__byline", ".article__published", ".article__timestamp", ".article__author",
@@ -146,6 +148,7 @@ export async function extractArticle(pageUrl = location.href) {
     ".related-posts", ".comments", "#comments", "#comments_sector", ".comment-list", '[class*="recommendation"]',
     '[class*="subscribe-box"]', '[class*="subscription-box"]', '[class*="subscription-widget"]',
     '[class*="cookie-banner"]', '[class*="newsletter-signup"]', ".subscribe-widget", ".captioned-button-wrap",
+    ...(ft ? [".o-ads", '[data-trackable="inline-promo"]', ".n-content-layout__slot--ad"] : []),
     ...(bloomberg ? ['[data-component^="plug-"]', '[class*="ErrorDisplay"]'] : []),
     ...(wsj ? [".article-header", '[data-type="video"]', '[data-type="image"]', '[class*="AuthorBio"]'] : []),
     ...(economist ? ['[data-testid="ad-slot"]', '[data-testid="related-articles"]', '[class*="audio-player"]'] : []),
@@ -171,6 +174,7 @@ export async function extractArticle(pageUrl = location.href) {
   const usableTitle = (node) => !node.closest("nav,aside,footer,[role=navigation]") && visible(node);
   const currentTitle = bloomberg && Array.from(document.querySelectorAll("article.current h1")).find(usableTitle);
   const titleNode = (wsj && Array.from(document.querySelectorAll(".article-header h1")).find(usableTitle))
+    || (ft && Array.from(document.querySelectorAll('h1[data-testid="headline"],h1.o-topper__headline,.topper__headline')).find(usableTitle))
     || (substack && Array.from(document.querySelectorAll("h1.post-title")).find(usableTitle))
     || (nyt && Array.from(document.querySelectorAll('[data-testid="headline"]')).find(usableTitle))
     || currentTitle
@@ -196,7 +200,7 @@ export async function extractArticle(pageUrl = location.href) {
   const publisher = clean(knownPublisher || ld.publisher || meta("og:site_name") || meta("application-name") || host.replace(/^www\./, "")).slice(0, 72);
   const titleText = clean((titleNode && visibleText(titleNode)) || ld.headline || meta("og:title") || document.title);
   const titleParts = titleText.split(/(\s+(?:\||[-–—])\s+)/);
-  const title = titleParts.length > 1 && titleParts.at(-1).toLowerCase() === publisher.toLowerCase()
+  const title = titleParts.length > 1 && (titleParts.at(-1) || "").toLowerCase() === publisher.toLowerCase()
     ? titleParts.slice(0, -2).join("") : titleText;
   if (!title || title.length > 500) return fail("文章标题缺失或过长。请确认页面加载完成。");
 
@@ -205,8 +209,8 @@ export async function extractArticle(pageUrl = location.href) {
   const scope = articleContainer || main || document;
 
   const deckNode = Array.from((wsjStory || scope).querySelectorAll(
-    '[data-testid="standfirst"],.article__standfirst,.standfirst,[data-component="subtitle"],' +
-    '.article-deck,.article-subtitle,h3.subtitle,[data-testid="article-summary"],#article-summary' +
+    '[data-testid="standfirst"],.article__standfirst,.standfirst,.o-topper__standfirst,.topper__standfirst,' +
+    '[data-component="subtitle"],.article-deck,.article-subtitle,h3.subtitle,[data-testid="article-summary"],#article-summary' +
     (wsj ? ',.article-header h2[class*="NormalDek"]' : ""),
   )).find(visible);
   const deck = deckNode ? visibleText(deckNode).slice(0, 900) : "";
@@ -223,9 +227,10 @@ export async function extractArticle(pageUrl = location.href) {
   function readBlock(node) {
     if (extracted.has(node)) return extracted.get(node);
     let result;
+    if (!node || node.nodeType !== Node.ELEMENT_NODE || typeof node.matches !== "function") return undefined;
     const isListItem = node.matches("li");
     const isQuote = node.matches("blockquote");
-    const hasNested = node.querySelector("p," + headings + (isQuote ? ",blockquote" : ""));
+    const hasNested = node.querySelector("p," + headings + (isQuote ? ",blockquote" : "") + (isListItem ? ",li" : ""));
     if ((!articleContainer || !node.closest("article") || node.closest("article") === articleContainer) &&
         !node.closest(excluded) && visible(node) &&
         (!isListItem || !node.closest("blockquote")) &&
@@ -284,7 +289,7 @@ export async function extractArticle(pageUrl = location.href) {
       if (root.matches?.(blocksSelector)) nodes.add(root);
     }
     const ordered = Array.from(nodes).sort((a, b) =>
-      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+      a === b ? 0 : (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
     const blocks = [];
     const blockNodes = [];
     let totalWords = 0;
@@ -312,7 +317,7 @@ export async function extractArticle(pageUrl = location.href) {
   const explicitBody = '[itemprop="articleBody"],[data-testid="article-body"],[data-component="article-body"],' +
     '.entry-content,.post-content,.article-content,.article__body,.article-body,.story-content';
   const vendorBody = ft
-    ? '[itemprop="articleBody"],.article__content-body,.n-content-body,#article-body,[data-trackable="article-body"],[data-testid="article-body"]'
+    ? '[itemprop="articleBody"],.article__content-body,.n-content-body,.article-grid__body,#article-body,[data-trackable="article-body"],[data-testid="article-body"]'
     : bloomberg
       ? '[itemprop="articleBody"],[data-component="article-body"],[data-component="body-copy"],[data-testid="article-body"],.body-copy-v2,.article-body,.body-content,[class*="body-copy"]'
       : wsj ? '[itemprop="articleBody"],[data-testid="article-body"],section:has(p[data-type="paragraph"])'
@@ -417,7 +422,7 @@ export async function extractArticle(pageUrl = location.href) {
     (articleContainer || main)?.querySelector("header time[datetime],time[datetime]")?.dateTime,
   ];
   const published = publishedDates.reduce((stamp, value) =>
-    stamp || value?.match(/^\d{4}-\d\d-\d\d(?=$|[T\s])/)?.[0] || "", "");
+    stamp || (typeof value === "string" ? value.match(/^\d{4}-\d\d-\d\d(?=$|[T\s])/)?.[0] : "") || "", "");
 
   // Encode loaded images crisply: keep small graphics lossless PNG, encode larger photos as JPEG up to 1400px.
   function encodeImage(image, { maxBytes = 420000, allowCrop = false } = {}) {
@@ -451,15 +456,16 @@ export async function extractArticle(pageUrl = location.href) {
     } catch {
       if (!allowCrop) return null;
       const rect = image.getBoundingClientRect();
-      if (rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight &&
-          !document.fullscreenElement) {
+      if (window.innerWidth > 0 && window.innerHeight > 0 &&
+          rect.left >= 0 && rect.top >= 0 && rect.right <= window.innerWidth && rect.bottom <= window.innerHeight &&
+          !document.fullscreenElement && typeof document.elementFromPoint === "function") {
         const unobstructed = [[.04, .04], [.96, .04], [.5, .5], [.04, .96], [.96, .96]]
           .every(([x, y]) => document.elementFromPoint(rect.x + rect.width * x, rect.y + rect.height * y) === image);
         if (unobstructed) {
           return {
             crop: {
-              x: rect.x / innerWidth, y: rect.y / innerHeight,
-              width: rect.width / innerWidth, height: rect.height / innerHeight,
+              x: rect.x / window.innerWidth, y: rect.y / window.innerHeight,
+              width: rect.width / window.innerWidth, height: rect.height / window.innerHeight,
             },
           };
         }
@@ -544,7 +550,13 @@ export async function extractArticle(pageUrl = location.href) {
     return { lead, blocks };
   }
 
-  const { lead, blocks } = collectImages();
+  let lead = null;
+  let blocks = [...found.blocks];
+  try {
+    const collected = collectImages();
+    lead = collected.lead;
+    blocks = collected.blocks;
+  } catch { /* Never let image capture failure prevent article text extraction. */ }
   return {
     ok: true,
     article: {
@@ -560,4 +572,10 @@ export async function extractArticle(pageUrl = location.href) {
     words: found.totalWords,
     ...(lead && { lead }),
   };
+  } catch (error) {
+    const detail = error && typeof error === "object"
+      ? [error.name, error.message].filter(Boolean).join(": ")
+      : String(error || "");
+    return fail(detail ? "读取文章失败（" + detail.slice(0, 140) + "）" : "未能读取文章，请刷新页面后重试。");
+  }
 }

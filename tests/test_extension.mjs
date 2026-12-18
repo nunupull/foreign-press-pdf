@@ -98,7 +98,8 @@ test("parsePastedText extracts title, headings, quotes, and lists", () => {
 test("extractArticle is self-contained with no module imports (required for executeScript)", () => {
   const src = readFileSync(resolve("extension/extract.js"), "utf8");
   assert.equal(/^import\s/m.test(src), false);
-  assert.ok(src.includes("export async function extractArticle"));
+  assert.ok(src.includes("export function extractArticle"));
+  assert.equal(src.includes("ad-'"), false, "avoid broad substring [data-testid*='ad-'] matching lead-/head-/read-");
   for (const domain of ["economist.com", "nytimes.com", "theguardian.com", "substack.com", "reuters.com", "nature.com"]) {
     assert.ok(src.includes(domain), `expected support for ${domain}`);
   }

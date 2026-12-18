@@ -545,13 +545,21 @@ async function enqueueArticle(article, words, { dedupeUrl = true } = {}) {
 
 async function enqueue(tabId) {
   if (!Number.isInteger(tabId)) return { ok: false, message: "请打开英文文章所在的标签页。" };
-  let result;
+  let injection;
   try {
-    [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func: extractArticle });
-  } catch {
-    return { ok: false, message: "浏览器无法读取这个标签页。请打开英文网页文章，或点击右上角「粘贴」。" };
+    const frames = await chrome.scripting.executeScript({ target: { tabId }, func: extractArticle });
+    injection = frames?.[0];
+  } catch (error) {
+    const detail = error?.message ? "（" + String(error.message).slice(0, 100) + "）" : "";
+    return { ok: false, message: "浏览器无法读取这个标签页" + detail + "。请打开英文网页文章，或点击右上角「粘贴文本」。" };
   }
-  if (!result?.ok) return { ok: false, message: result?.message || "未能读取文章。" };
+  const result = injection?.result;
+  if (!result?.ok) {
+    const err = injection?.error;
+    const errText = err ? (typeof err === "string" ? err : err.message || String(err)) : "";
+    const detail = result?.message || (errText ? "读取文章失败（" + errText.slice(0, 140) + "）" : "");
+    return { ok: false, message: detail || "未能读取文章（页面脚本未返回结果，请刷新当前页后重试，或点右上角「粘贴文本」）。" };
+  }
   const { article, words, lead } = result;
   if (lead) {
     const figure = await captureLead(tabId, lead).catch(() => undefined);
