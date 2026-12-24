@@ -172,14 +172,37 @@ def read_settings(raw=None, *, strict=False):
     )
 
 
+_MODERN_SECRET_PATTERNS = (
+    re.compile(r"(?i)(bearer\s+|x-api-key[:=\s]+|x-goog-api-key[:=\s]+|[?&]key=)[A-Za-z0-9._~+/=-]{8,}"),
+    re.compile(r"\b(?:sk-proj-|sk-svcacct-|sk-ant-|sk-)[A-Za-z0-9_-]{16,}\b"),
+    re.compile(r"\bgsk_[A-Za-z0-9]{20,}\b"),
+    re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b"),
+    re.compile(r"\b(?:ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})\b"),
+    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+    re.compile(r"\bhf_[A-Za-z0-9]{20,}\b"),
+)
+_WIN_HOME_RE = re.compile(
+    r"[A-Za-z]:[\\/]Users[\\/](?!Public\b|Default\b|All Users\b|runneradmin\b)[A-Za-z0-9._-]+",
+    re.IGNORECASE,
+)
+_POSIX_HOME_RE = re.compile(
+    r"/(?:Users|home)/(?!Shared\b|runner\b)[A-Za-z0-9._-]+",
+)
+
+
 def redact(text, settings=None):
-    """Ensure an API key never leaks into errors or logs."""
+    """Ensure API keys and personal OS user paths never leak into errors or logs."""
     if not text:
         return ""
+    value = str(text)
     if settings and settings.api_key and len(settings.api_key) >= 6:
-        text = text.replace(settings.api_key, "[REDACTED]")
-    text = re.sub(r"(?i)(bearer\s+)[A-Za-z0-9._~+/=-]{8,}", r"\1[REDACTED]", text)
-    return text
+        value = value.replace(settings.api_key, "[REDACTED]")
+    value = _MODERN_SECRET_PATTERNS[0].sub(r"\1[REDACTED]", value)
+    for pattern in _MODERN_SECRET_PATTERNS[1:]:
+        value = pattern.sub("[REDACTED]", value)
+    value = _WIN_HOME_RE.sub("%USERPROFILE%", value)
+    value = _POSIX_HOME_RE.sub("~", value)
+    return value
 
 
 def with_env_overrides(settings, env):

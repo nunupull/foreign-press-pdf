@@ -172,3 +172,30 @@ export async function saveSettings(raw) {
   await chrome.storage.local.set({ [SETTINGS_KEY]: normalized });
   return normalized;
 }
+
+const SECRET_RE_LIST = [
+  /(bearer\s+|x-api-key[:=\s]+|x-goog-api-key[:=\s]+|[?&]key=)[A-Za-z0-9._~+/=-]{8,}/gi,
+  /\b(?:sk-proj-|sk-svcacct-|sk-ant-|sk-)[A-Za-z0-9_-]{16,}\b/g,
+  /\bgsk_[A-Za-z0-9]{20,}\b/g,
+  /\bAIza[0-9A-Za-z_-]{35}\b/g,
+  /\b(?:ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})\b/g,
+  /\bAKIA[0-9A-Z]{16}\b/g,
+  /\bhf_[A-Za-z0-9]{20,}\b/g,
+];
+const WIN_HOME_RE = /[A-Za-z]:[\\/]Users[\\/](?!Public\b|Default\b|All Users\b|runneradmin\b)[A-Za-z0-9._-]+/gi;
+const POSIX_HOME_RE = /\/(?:Users|home)\/(?!Shared\b|runner\b)[A-Za-z0-9._-]+/g;
+
+export function redactText(input, customSecret = "") {
+  if (!input) return "";
+  let value = String(input);
+  if (customSecret && customSecret.length >= 6) {
+    value = value.replaceAll(customSecret, "[REDACTED]");
+  }
+  value = value.replace(SECRET_RE_LIST[0], "$1[REDACTED]");
+  for (let i = 1; i < SECRET_RE_LIST.length; i++) {
+    value = value.replace(SECRET_RE_LIST[i], "[REDACTED]");
+  }
+  value = value.replace(WIN_HOME_RE, "%USERPROFILE%");
+  value = value.replace(POSIX_HOME_RE, "~");
+  return value;
+}

@@ -1,3 +1,4 @@
+import { installCrashNet } from "./crash-net.js";
 import { SETTINGS_KEY, loadSettings, summarizeSettings } from "./settings.js";
 
 const generate = document.querySelector("#generate");
@@ -18,6 +19,8 @@ const count = document.querySelector("#count");
 const queueTools = document.querySelector("#queue-tools");
 const retryAll = document.querySelector("#retry-all");
 const clearDone = document.querySelector("#clear-done");
+
+installCrashNet("popup", () => profile?.textContent || "");
 
 const queueKey = "readingPdfQueue";
 const ACTIVE = new Set(["connect", "brief", "enrich", "layout", "compile"]);

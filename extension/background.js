@@ -26,13 +26,37 @@ const TRUSTED_PAGES = new Set([
   chrome.runtime.getURL("options.html"),
 ]);
 
+// Explicit Discriminated-Union queue runner state machine + monotonic generationId guard:
+//   { phase: "idle" }
+// | { phase: "draining", wakePending: boolean, run: null | { jobId: string, genId: number, port: object | null, cancelled: boolean } }
+let runner = { phase: "idle" };
+let nextGenId = 0;
 let offscreenOperations = Promise.resolve();
 let recovery;
-let pumping = false;
-let wakeRequested = false;
-let activePort = null;
-let activeJobId = null;
-const cancelledJobs = new Set();
+
+function isActiveRun(jobId, genId) {
+  return (
+    runner.phase === "draining" &&
+    runner.run !== null &&
+    runner.run.jobId === jobId &&
+    runner.run.genId === genId &&
+    !runner.run.cancelled
+  );
+}
+
+export function getRunnerSnapshot() {
+  if (runner.phase === "idle") {
+    return { phase: "idle", genId: nextGenId, run: null };
+  }
+  return {
+    phase: "draining",
+    wakePending: runner.wakePending,
+    genId: nextGenId,
+    run: runner.run
+      ? { jobId: runner.run.jobId, genId: runner.run.genId, cancelled: runner.run.cancelled }
+      : null,
+  };
+}
 
 function hostError(details = "") {
   if (/not found|access.*forbidden|not allowed|failed to start|does not exist/i.test(details)) {
@@ -41,15 +65,14 @@ function hostError(details = "") {
   return "本机助手已断开。可以重试，或重新运行 setup-win.cmd 检查连接。";
 }
 
-function makePdf(job, article, settings) {
+function makePdf(job, article, settings, run) {
   return new Promise((resolve, reject) => {
-    if (cancelledJobs.has(job.id)) {
+    if (!isActiveRun(job.id, run.genId)) {
       reject(new Error("__CANCELLED__"));
       return;
     }
     const connection = chrome.runtime.connectNative(HOST);
-    activePort = connection;
-    activeJobId = job.id;
+    run.port = connection;
     const chunks = [];
     const extras = new Map();
     let settled = false;
@@ -57,9 +80,8 @@ function makePdf(job, article, settings) {
     function finish(error, value) {
       if (settled) return;
       settled = true;
-      if (activePort === connection) {
-        activePort = null;
-        activeJobId = null;
+      if (run.port === connection) {
+        run.port = null;
       }
       try { connection.disconnect(); } catch { /* Port may already be closed. */ }
       if (error) reject(new Error(error));
@@ -68,18 +90,18 @@ function makePdf(job, article, settings) {
 
     connection.onDisconnect.addListener(() => {
       const message = chrome.runtime.lastError?.message || "";
-      if (activePort === connection) {
-        activePort = null;
-        activeJobId = null;
+      if (run.port === connection) {
+        run.port = null;
       }
       if (!settled) {
         settled = true;
-        reject(new Error(cancelledJobs.has(job.id) ? "__CANCELLED__" : hostError(message)));
+        const cancelled = run.cancelled || !isActiveRun(job.id, run.genId);
+        reject(new Error(cancelled ? "__CANCELLED__" : hostError(message)));
       }
     });
 
     connection.onMessage.addListener((message) => {
-      if (settled) return;
+      if (settled || !isActiveRun(job.id, run.genId)) return;
       if (message.type === "stage" && GENERATING.has(message.stage)) {
         const { part, total, attempt, completed, reused, retrying, resources, review } = message;
         const fields = {};
@@ -286,24 +308,27 @@ function ready() {
   return recovery;
 }
 
-async function processJob(job) {
+async function processJob(job, run) {
   let url;
   let downloadId;
   try {
     const article = await getArticle(job.id);
+    if (!isActiveRun(job.id, run.genId)) return;
     if (!article) {
       await setJob(job.id, "error", { message: "找不到该任务缓存的正文，请重新加入队列。" });
       return;
     }
     const settings = await loadSettings();
+    if (!isActiveRun(job.id, run.genId)) return;
     await setJob(job.id, "connect", { warnings: false, warningMessages: [], message: "" });
-    const { chunks, extras, warnings, warningMessages } = await makePdf(job, article, settings);
-    if (cancelledJobs.has(job.id)) {
-      cancelledJobs.delete(job.id);
-      return;
-    }
+    const { chunks, extras, warnings, warningMessages } = await makePdf(job, article, settings, run);
+    if (!isActiveRun(job.id, run.genId)) return;
     await setJob(job.id, "download", { warnings, warningMessages });
     url = await createBlobUrl(chunks, "application/pdf");
+    if (!isActiveRun(job.id, run.genId)) {
+      await releaseBlobUrl(url);
+      return;
+    }
     await setJob(job.id, "download", { blobUrl: url });
     downloadId = await chrome.downloads.download({
       url,
@@ -327,16 +352,17 @@ async function processJob(job) {
       }
     }
   } catch (error) {
-    if (error.message === "__CANCELLED__" || cancelledJobs.has(job.id)) {
-      cancelledJobs.delete(job.id);
-      await editQueue((queue) => queue.filter((entry) => entry.id !== job.id));
-      await deleteArticle(job.id);
+    if (error.message === "__CANCELLED__" || run.cancelled || !isActiveRun(job.id, run.genId)) {
       await releaseBlobUrl(url);
       return;
     }
     await setJob(job.id, "error", { blobUrl: null, message: error.message || "生成失败，请重试。" });
     await releaseBlobUrl(url);
     return;
+  } finally {
+    if (runner.phase === "draining" && runner.run?.genId === run.genId) {
+      runner.run = null;
+    }
   }
   await setJob(job.id, "download", { downloadId });
   await settleDownload(downloadId);
@@ -359,23 +385,27 @@ chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
 });
 
 async function drainQueue() {
-  wakeRequested = false;
   await ready();
-  for (;;) {
-    wakeRequested = false;
+  while (runner.phase === "draining") {
+    runner.wakePending = false;
     const job = (await getQueue()).find((entry) => entry.status === "queued");
     if (!job) return;
-    await processJob(job);
+    const run = { jobId: job.id, genId: ++nextGenId, port: null, cancelled: false };
+    runner.run = run;
+    await processJob(job, run);
   }
 }
 
-function wake() {
-  wakeRequested = true;
-  if (pumping) return;
-  pumping = true;
+export function wake() {
+  if (runner.phase === "draining") {
+    runner.wakePending = true;
+    return;
+  }
+  runner = { phase: "draining", wakePending: false, run: null };
   drainQueue().catch(console.error).finally(() => {
-    pumping = false;
-    if (wakeRequested) wake();
+    const rerun = runner.phase === "draining" && runner.wakePending;
+    runner = { phase: "idle" };
+    if (rerun) wake();
   });
 }
 
@@ -481,7 +511,7 @@ async function enqueuePaste(message) {
   return enqueueArticle(article, words, { dedupeUrl: false });
 }
 
-async function uiRequest(message) {
+export async function uiRequest(message) {
   if (message.type === "check") {
     try {
       const settings = message.settings ? normalizeSettings(message.settings) : await loadSettings();
@@ -516,9 +546,12 @@ async function uiRequest(message) {
       await deleteArticle(message.id);
       return { ok: true, message: "已取消该任务。" };
     }
-    if (GENERATING.has(job.status) && activeJobId === message.id && activePort) {
-      cancelledJobs.add(message.id);
-      try { activePort.disconnect(); } catch { /* Already closed. */ }
+    const activeRun = runner.phase === "draining" ? runner.run : null;
+    if (GENERATING.has(job.status) && activeRun && activeRun.jobId === message.id && !activeRun.cancelled) {
+      activeRun.cancelled = true;
+      const port = activeRun.port;
+      activeRun.port = null;
+      try { port?.disconnect(); } catch { /* Already closed. */ }
       await editQueue((current) => current.filter((entry) => entry.id !== message.id));
       await deleteArticle(message.id);
       return { ok: true, message: "已中止当前任务。" };

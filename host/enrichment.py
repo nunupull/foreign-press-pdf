@@ -109,11 +109,11 @@ def _normalize_with_map(text):
     return "".join(chars), mapping
 
 
-def _align_substring(needle, haystack):
+def _align_substring(needle, haystack, norm_hay_pair=None):
     norm_needle, _ = _normalize_with_map(needle)
-    norm_hay, hay_map = _normalize_with_map(haystack)
     if not norm_needle:
         return None
+    norm_hay, hay_map = norm_hay_pair if norm_hay_pair is not None else _normalize_with_map(haystack)
     pos = norm_hay.find(norm_needle)
     if pos == -1:
         return None
@@ -123,8 +123,9 @@ def _align_substring(needle, haystack):
 
 
 def parse_vocabulary(raw, source, limit, *, include_en=True):
-    vocabulary = []
+    positioned = []
     seen = set()
+    norm_hay_pair = None
     for value in raw[:32] if isinstance(raw, list) else []:
         if not isinstance(value, dict):
             continue
@@ -133,11 +134,17 @@ def parse_vocabulary(raw, source, limit, *, include_en=True):
         definition = normalize_definition_zh(value.get("definition"))
         if not surface or not definition or surface.casefold() in seen:
             continue
-        if surface not in source:
-            aligned = _align_substring(surface, source)
+        pos = source.find(surface)
+        if pos == -1:
+            if norm_hay_pair is None:
+                norm_hay_pair = _normalize_with_map(source)
+            aligned = _align_substring(surface, source, norm_hay_pair)
             if not aligned:
                 continue
             surface = aligned
+            pos = source.find(surface)
+            if pos == -1:
+                continue
         if re.fullmatch(r"[\W\d_]+", surface):
             continue
         seen.add(surface.casefold())
@@ -145,22 +152,25 @@ def parse_vocabulary(raw, source, limit, *, include_en=True):
         synonym = model_string(value.get("synonym"), 55)
         if len(synonym.split()) > 6:
             synonym = ""
-        vocabulary.append(Vocabulary(
-            surface=surface,
-            term=term,
-            ipa=model_string(value.get("ipa"), 55).strip("/[]"),
-            pos=english_pos(value.get("pos")),
-            definition=definition,
-            synonym=synonym,
-            example=model_string(value.get("example"), 130),
-            example_zh=model_string(value.get("example_zh"), 85),
-            note=model_string(value.get("note"), 170),
-            definition_en=normalize_definition_en(value.get("definition_en")) if include_en else "",
-            importance=importance if type(importance) is int and 1 <= importance <= 5 else 3,
-            usage=model_string(value.get("usage"), 100),
+        positioned.append((
+            pos,
+            Vocabulary(
+                surface=surface,
+                term=term,
+                ipa=model_string(value.get("ipa"), 55).strip("/[]"),
+                pos=english_pos(value.get("pos")),
+                definition=definition,
+                synonym=synonym,
+                example=model_string(value.get("example"), 130),
+                example_zh=model_string(value.get("example_zh"), 85),
+                note=model_string(value.get("note"), 170),
+                definition_en=normalize_definition_en(value.get("definition_en")) if include_en else "",
+                importance=importance if type(importance) is int and 1 <= importance <= 5 else 3,
+                usage=model_string(value.get("usage"), 100),
+            ),
         ))
-    vocabulary.sort(key=lambda word: (-word.importance, source.index(word.surface)))
-    return sorted(vocabulary[:limit], key=lambda word: source.index(word.surface))
+    positioned.sort(key=lambda item: (-item[1].importance, item[0]))
+    return [word for _, word in sorted(positioned[:limit], key=lambda item: item[0])]
 
 
 def align_segments(segments, paragraph_text):

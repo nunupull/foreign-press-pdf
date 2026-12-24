@@ -1,4 +1,5 @@
-import { DEFAULT_SETTINGS, PRESETS, loadSettings, normalizeSettings, saveSettings } from "./settings.js";
+import { installCrashNet } from "./crash-net.js";
+import { DEFAULT_SETTINGS, PRESETS, loadSettings, normalizeSettings, saveSettings, summarizeSettings } from "./settings.js";
 
 const form = document.querySelector("#settings-form");
 const presetEl = document.querySelector("#preset");
@@ -28,6 +29,8 @@ const testBtn = document.querySelector("#test-conn");
 const testStatus = document.querySelector("#test-status");
 const saveStatus = document.querySelector("#save-status");
 const resetBtn = document.querySelector("#reset");
+
+installCrashNet("options", () => summarizeSettings({ preset: presetEl?.value, model: modelEl?.value }));
 
 for (const [key, info] of Object.entries(PRESETS)) {
   const option = document.createElement("option");

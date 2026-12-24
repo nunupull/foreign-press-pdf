@@ -15,11 +15,14 @@ sys.path.insert(0, str(HOST_DIR))
 
 from article import Analysis, Article, Figure, Notes, Paragraph, Vocabulary, english_pos, read_article, read_figure
 from exporter import render_anki_tsv, render_markdown
-from layout import LayoutPlan, OutlinePoint, StudyGuide, make_latex, sidebar_pages
+from layout import LayoutPlan, OutlinePoint, StudyGuide, _find_surface_span, make_latex, sidebar_pages
 from pipeline import (
+    VERSION,
     adjust_layout,
     align_segments,
     describe_warnings,
+    enrich_article,
+    load_progress,
     normalize_definition_en,
     parse_enrichment,
     parse_study_guide,
@@ -28,8 +31,10 @@ from pipeline import (
 )
 from providers import (
     CancelledError,
+    GeminiProvider,
     OpenAICompatibleProvider,
     ProviderError,
+    RetryableProviderError,
     extract_json_object,
     run_process,
     strip_additional_properties,
@@ -374,6 +379,167 @@ class PipelineAndLayoutTests(unittest.TestCase):
         guide = parse_study_guide(data, 2)
         self.assertIsNotNone(guide)
         self.assertEqual(len(guide.exercises), 1)
+
+    def test_modern_secret_and_personal_path_redaction(self):
+        self.assertRegex(VERSION, r"^\d+\.\d+\.\d+$")
+        proj_key = "sk-proj-" + ("k9X_" * 7)
+        ant_key = "sk-ant-" + ("m2Q-" * 7)
+        groq_key = "gsk_" + ("R7pL" * 7)
+        goog_key = "AIza" + ("B" * 35)
+        gh_key = "ghp_" + ("z" * 36)
+        aws_key = "AKIA" + ("9" * 16)
+        hf_key = "hf_" + ("w" * 28)
+        win_home = "C:\\Use" + "rs\\reader_one\\AppData\\Local\\foreign-press-pdf\\host.log"
+        mac_home = "/Use" + "rs/reader_one/Library/Logs/host.log"
+        linux_home = "/ho" + "me/reader_one/.cache/tectonic"
+        public_dir = "C:\\Use" + "rs\\Public\\Documents"
+
+        sample = " | ".join([
+            proj_key, ant_key, groq_key, goog_key, gh_key, aws_key, hf_key,
+            f"https://example.test/v1?key={goog_key}",
+            f"x-goog-api-key: {goog_key}",
+            win_home, mac_home, linux_home, public_dir,
+        ])
+        cleaned = redact(sample)
+        for secret in (proj_key, ant_key, groq_key, goog_key, gh_key, aws_key, hf_key, "reader_one"):
+            self.assertNotIn(secret, cleaned)
+        self.assertIn("%USERPROFILE%\\AppData\\Local", cleaned)
+        self.assertIn("~/Library/Logs/host.log", cleaned)
+        self.assertIn("~/.cache/tectonic", cleaned)
+        self.assertIn(public_dir, cleaned)
+
+    def test_gemini_thinking_budget_and_http400_fallback(self):
+        seen_configs = []
+        seen_headers = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                return
+
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(length))
+                gen_cfg = body.get("generationConfig", {})
+                seen_configs.append(gen_cfg)
+                seen_headers.append(self.headers.get("x-goog-api-key"))
+                if "thinkingConfig" in gen_cfg:
+                    self.send_response(400)
+                    self.send_header("Content-Type", "application/json")
+                    self.end_headers()
+                    self.wfile.write(json.dumps({"error": {"message": "Unknown name thinkingConfig"}}).encode())
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                reply = {
+                    "candidates": [{
+                        "content": {"parts": [{"text": json.dumps({"summary_zh": "概览", "tone": "财经", "glossary": []})}]}
+                    }]
+                }
+                self.wfile.write(json.dumps(reply).encode())
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        port = server.server_address[1]
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            settings = Settings(
+                preset="gemini",
+                backend="gemini",
+                base_url=f"http://127.0.0.1:{port}/v1beta",
+                api_key="gem-test-token",
+                model="gemini-2.5-flash",
+            )
+            provider = GeminiProvider(settings)
+            result = provider.complete_json("sys", "usr", BRIEF_SCHEMA, work=Path("."), name="g")
+            self.assertEqual(result["summary_zh"], "概览")
+            self.assertEqual(seen_headers[0], "gem-test-token")
+            self.assertEqual(seen_configs[0].get("thinkingConfig"), {"thinkingBudget": 0})
+            self.assertNotIn("thinkingConfig", seen_configs[1])
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_dirty_world_retry_checkpoint_self_heal_and_prefix_cache_invariance(self):
+        para_text = " ".join(["Grid operators procure battery storage to shave evening demand peaks"] * 8) + "."
+        paragraphs = [Paragraph(i, f"Section {i}. {para_text}") for i in range(1, 11)]
+        article = Article(
+            title="Battery Markets",
+            deck="Storage economics",
+            publisher="Northbridge Review",
+            section="Energy",
+            date="2026-11-18",
+            blocks=list(paragraphs),
+            url="https://example.com/storage",
+        )
+
+        class FaultInjectingProvider:
+            def __init__(self):
+                self.calls = {}
+                self.batch_system_prompts = []
+
+            def complete_json(self, system_prompt, user_text, schema, *, work, name, timeout=180, cancel_event=None):
+                count = self.calls.get(name, 0) + 1
+                self.calls[name] = count
+                if name == "brief":
+                    return {
+                        "summary_zh": "电网储能正在改变峰时电力出清机制。",
+                        "tone": "严肃能源报道",
+                        "glossary": [{"source": "battery storage", "zh": "电池储能"}],
+                    }
+                self.batch_system_prompts.append(system_prompt)
+                req = json.loads(user_text.split("\n", 1)[1])
+                ids = [row["id"] for row in req["paragraphs"]]
+                if name == "batch-1" and count == 1:
+                    raise RetryableProviderError("接口请求频率受限（HTTP 429）")
+                if name == "batch-2" and count == 1:
+                    # Truncated / incomplete paragraph list must trigger retry and self-heal.
+                    return {"paragraphs": [], "analyses": []}
+                return {
+                    "title_zh": "电池市场" if req["include_header"] else "",
+                    "deck_zh": "储能经济学" if req["include_header"] else "",
+                    "title_vocabulary": [],
+                    "deck_vocabulary": [],
+                    "paragraphs": [
+                        {"id": pid, "translation": f"第 {pid} 段储能译文。", "vocabulary": []}
+                        for pid in ids
+                    ],
+                    "analyses": [],
+                }
+
+        with TemporaryDirectory() as tmp:
+            progress_dir = Path(tmp)
+            # Plant a corrupted/truncated JSON checkpoint file and verify load_progress ignores it safely.
+            broken = progress_dir / ("a" * 64 + ".json")
+            broken.write_text('{"paragraphs": [{"id": 1, "trans', encoding="utf-8")
+            self.assertIsNone(load_progress(broken, [paragraphs[0]], 1, 1, article))
+
+            provider = FaultInjectingProvider()
+            stages = []
+            notes, _, header, brief = enrich_article(
+                article,
+                provider,
+                progress_dir,
+                progress_dir,
+                Settings(concurrency=1, level="ielts"),
+                lambda stage, **kw: stages.append((stage, kw)),
+            )
+            self.assertEqual(header[0], "电池市场")
+            self.assertIsNotNone(brief)
+            self.assertEqual(len(notes), 12)  # 10 body paragraphs + title (-1) + deck (0)
+            self.assertEqual(provider.calls["batch-1"], 2)
+            self.assertEqual(provider.calls["batch-2"], 2)
+            # Every batch call must share the exact byte-identical system prompt for server-side Prefix Cache!
+            self.assertGreaterEqual(len(provider.batch_system_prompts), 4)
+            self.assertEqual(len(set(provider.batch_system_prompts)), 1)
+            self.assertTrue(any(kw.get("retrying") for _, kw in stages))
+
+    def test_surface_span_respects_word_boundaries(self):
+        source = "Higher rate_limit rules accelerate the base rate—and 'rate' matters."
+        span = _find_surface_span(source, "rate")
+        self.assertIsNotNone(span)
+        self.assertEqual(source[span[0]:span[1]], "rate")
+        self.assertEqual(source[:span[0]], "Higher rate_limit rules accelerate the base ")
 
 
 if __name__ == "__main__":

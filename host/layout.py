@@ -171,6 +171,31 @@ def reading_groups(article, plan):
         yield group
 
 
+def _is_word_char(ch):
+    return ch.isalnum() or ch == "_"
+
+
+def _find_surface_span(source, surface):
+    """Find verbatim surface in source respecting word boundaries without per-word regex compilation."""
+    if not surface:
+        return None
+    check_left = surface[0].isalnum()
+    check_right = surface[-1].isalnum()
+    n = len(surface)
+    limit = len(source)
+    start = 0
+    while True:
+        idx = source.find(surface, start)
+        if idx == -1:
+            return None
+        end = idx + n
+        left_ok = not check_left or idx == 0 or not _is_word_char(source[idx - 1])
+        right_ok = not check_right or end == limit or not _is_word_char(source[end])
+        if left_ok and right_ok:
+            return idx, end
+        start = idx + 1
+
+
 def glossary_label(text):
     label = re.sub(r"['’]s\b", "", text.casefold())
     return re.sub(r"\W+", " ", label).strip()
@@ -227,11 +252,9 @@ class Layout:
         for word in vocabulary:
             if self._is_duplicate(word):
                 continue
-            before = r"(?<!\w)" if word.surface[0].isalnum() else ""
-            after = r"(?!\w)" if word.surface[-1].isalnum() else ""
-            match = re.search(before + re.escape(word.surface) + after, source)
-            if match:
-                matches.append((match.start(), match.end(), word))
+            span = _find_surface_span(source, word.surface)
+            if span is not None:
+                matches.append((span[0], span[1], word))
         matches.sort(key=lambda item: (item[0], item[0] - item[1], -item[2].importance))
 
         cap = ""

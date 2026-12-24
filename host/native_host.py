@@ -83,7 +83,7 @@ def main():
             check = True
             settings = read_settings(message.get("settings"), strict=True)
             _, _, status_text = check_dependencies(settings, cancel_event=cancel_event)
-            send({"ok": True, "message": f"本机助手已连接。{status_text}。", "logPath": str(log_path())})
+            send({"ok": True, "message": f"本机助手已连接。{status_text}。", "logPath": redact(str(log_path()), settings)})
             return
         if action != "generate":
             raise ValueError("浏览器请求的操作无效。")
@@ -115,7 +115,7 @@ def main():
         text = "收到无效的数据。请重试。" if isinstance(error, (json.JSONDecodeError, UnicodeError)) else redact(str(error), settings)
         write_log(f"error ({'check' if check else 'generate'}): {text}", settings=settings)
         try:
-            send({"ok": False, "type": "error", "message": text, "logPath": str(log_path())})
+            send({"ok": False, "type": "error", "message": text, "logPath": redact(str(log_path()), settings)})
         except BrokenPipeError:
             pass
     except Exception as error:
@@ -124,7 +124,7 @@ def main():
         print(name, file=sys.stderr)
         text = "本机连接检查失败。请检查设置或重新运行 setup-win.cmd。" if check else "本机处理发生意外错误。请重试或查看本机日志。"
         try:
-            send({"ok": False, "type": "error", "message": text, "logPath": str(log_path())})
+            send({"ok": False, "type": "error", "message": text, "logPath": redact(str(log_path()), settings)})
         except BrokenPipeError:
             pass
 

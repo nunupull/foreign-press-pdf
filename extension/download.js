@@ -1,5 +1,18 @@
 const blobUrls = new Set();
-const worker = chrome.runtime.getURL("background.js");
+const worker = globalThis.chrome?.runtime?.getURL ? chrome.runtime.getURL("background.js") : "";
+
+export function decodeBase64Chunk(chunk) {
+  if (typeof Uint8Array.fromBase64 === "function") {
+    return Uint8Array.fromBase64(chunk);
+  }
+  const binary = atob(chunk);
+  const len = binary.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
 
 async function cropIllustration(screenshot, crop) {
   const image = await createImageBitmap(await (await fetch(screenshot)).blob());
@@ -34,7 +47,7 @@ async function cropIllustration(screenshot, crop) {
   }
 }
 
-chrome.runtime.onMessage.addListener((message, sender, reply) => {
+globalThis.chrome?.runtime?.onMessage?.addListener((message, sender, reply) => {
   if (message.target !== "download" || sender.id !== chrome.runtime.id ||
       sender.tab || (sender.url && sender.url !== worker)) return;
   if (message.action === "release") {
@@ -49,7 +62,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (message.action !== "create") return;
   try {
     const mime = typeof message.mime === "string" && message.mime ? message.mime : "application/pdf";
-    const chunks = message.chunks.map((chunk) => Uint8Array.from(atob(chunk), (byte) => byte.charCodeAt(0)));
+    const chunks = message.chunks.map(decodeBase64Chunk);
     const url = URL.createObjectURL(new Blob(chunks, { type: mime }));
     blobUrls.add(url);
     reply({ url });

@@ -218,6 +218,11 @@ def _http_json(url, method="GET", headers=None, body=None, timeout=180, settings
             raw = error.read().decode("utf-8", errors="replace")[:1200]
         except OSError:
             pass
+        finally:
+            try:
+                error.close()
+            except OSError:
+                pass
         raise _classify_http_error(error.code, raw, settings) from None
     except (TimeoutError, socket.timeout):
         raise RetryableProviderError("模型接口响应超时") from None
@@ -435,15 +440,32 @@ class OpenAICompatibleProvider:
 
 
 class GeminiProvider:
+    _EFFORT_BUDGETS = {"low": 1024, "medium": 4096, "high": 8192}
+
     def __init__(self, settings: Settings):
         self.settings = settings
         self._use_schema = True
+        self._use_thinking = True
 
     def _headers(self):
         return {"x-goog-api-key": self.settings.api_key} if self.settings.api_key else {}
 
     def _model_path(self):
         return quote(self.settings.model.removeprefix("models/"), safe=".-_:")
+
+    def _thinking_config(self):
+        if not self._use_thinking:
+            return None
+        lower = self.settings.model.lower()
+        if "gemini-2.5" not in lower:
+            return None
+        effort = self.settings.reasoning_effort
+        if effort in self._EFFORT_BUDGETS:
+            return {"thinkingBudget": self._EFFORT_BUDGETS[effort]}
+        # Disable redundant default thinking chains on deterministic translation/JSON flash tasks.
+        if "flash" in lower:
+            return {"thinkingBudget": 0}
+        return None
 
     def check(self, cancel_event=None):
         if not self.settings.api_key or not self.settings.model:
@@ -454,8 +476,12 @@ class GeminiProvider:
 
     def complete_json(self, system_prompt, user_text, schema, *, work, name, timeout=180, cancel_event=None):
         url = f"{self.settings.base_url.rstrip('/')}/models/{self._model_path()}:generateContent"
-        for use_schema in ((True, False) if self._use_schema else (False,)):
+        for _ in range(3):
+            use_schema = self._use_schema
+            thinking = self._thinking_config()
             gen_config = {"responseMimeType": "application/json", "temperature": 0.2}
+            if thinking is not None:
+                gen_config["thinkingConfig"] = thinking
             sys_text = system_prompt
             if use_schema:
                 gen_config["responseSchema"] = strip_additional_properties(schema)
@@ -474,9 +500,17 @@ class GeminiProvider:
                     timeout=timeout, settings=self.settings, cancel_event=cancel_event,
                 )
             except ProviderError as error:
-                if use_schema and not isinstance(error, (RetryableProviderError, CancelledError)) and "http 400" in str(error).lower():
-                    self._use_schema = False
-                    continue
+                lower_err = str(error).lower()
+                if not isinstance(error, (RetryableProviderError, CancelledError)) and "http 400" in lower_err:
+                    if thinking is not None and "thinking" in lower_err:
+                        self._use_thinking = False
+                        continue
+                    if use_schema:
+                        self._use_schema = False
+                        continue
+                    if thinking is not None:
+                        self._use_thinking = False
+                        continue
                 raise
             candidates = data.get("candidates") if isinstance(data, dict) else None
             if not isinstance(candidates, list) or not candidates:

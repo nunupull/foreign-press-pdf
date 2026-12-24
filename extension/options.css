@@ -17,9 +17,23 @@
 body { margin: 0; padding: 28px 16px 48px; }
 main { max-width: 680px; margin: 0 auto; }
 
-.masthead { display: flex; gap: 13px; align-items: flex-start; margin-bottom: 18px; }
+.masthead { display: flex; gap: 13px; align-items: center; margin-bottom: 18px; }
 h1 { margin: 0; font-size: 19px; }
-.subtitle { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
+.crash-banner {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border: 1px solid #e4c2be;
+  border-radius: 8px;
+  background: #fdf4f3;
+  color: var(--danger);
+  font-size: 12.5px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.crash-title { margin: 0; }
+.crash-actions { display: flex; gap: 12px; align-items: center; }
 
 form { display: grid; gap: 14px; }
 .card {
