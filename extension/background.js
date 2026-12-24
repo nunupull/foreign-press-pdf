@@ -1,19 +1,31 @@
 import { extractArticle } from "./extract.js";
+import { parsePastedText, safeBaseName, safeFilename, todayLocal } from "./paste.js";
+import {
+  GENERATING,
+  MAX_OPEN_JOBS,
+  deleteArticle,
+  editJob,
+  editQueue,
+  getArticle,
+  getExtraBlobs,
+  getQueue,
+  lookupExtraFilename,
+  popExtraBlob,
+  requeue,
+  saveArticle,
+  setJob,
+  trackExtraBlob,
+} from "./queue-store.js";
 import { loadSettings, normalizeSettings } from "./settings.js";
+
+export { parsePastedText, safeBaseName, safeFilename, todayLocal };
 
 const HOST = "com.foreign_press.reading_pdf";
 const TRUSTED_PAGES = new Set([
   chrome.runtime.getURL("popup.html"),
   chrome.runtime.getURL("options.html"),
 ]);
-const QUEUE = "readingPdfQueue";
-const EXTRA_BLOBS = "readingPdfExtraBlobs";
-const ARTICLE_PREFIX = "readingPdfArticle:";
-const GENERATING = new Set(["connect", "brief", "enrich", "layout", "compile"]);
-const MAX_OPEN_JOBS = 32;
-const MAX_HISTORY = 16;
 
-let writes = Promise.resolve();
 let offscreenOperations = Promise.resolve();
 let recovery;
 let pumping = false;
@@ -21,73 +33,6 @@ let wakeRequested = false;
 let activePort = null;
 let activeJobId = null;
 const cancelledJobs = new Set();
-
-const articleKey = (id) => ARTICLE_PREFIX + id;
-
-async function getQueue() {
-  return (await chrome.storage.local.get(QUEUE))[QUEUE] || [];
-}
-
-async function getArticle(id) {
-  return (await chrome.storage.local.get(articleKey(id)))[articleKey(id)] || null;
-}
-
-async function saveArticle(id, article) {
-  await chrome.storage.local.set({ [articleKey(id)]: article });
-}
-
-async function deleteArticle(id) {
-  await chrome.storage.local.remove(articleKey(id)).catch(() => {});
-}
-
-function editQueue(edit) {
-  const change = writes.catch(() => {}).then(async () => {
-    const current = await getQueue();
-    const edited = edit(current);
-    if (edited === current) return current;
-    const history = edited.filter((job) => job.status === "done").slice(-MAX_HISTORY);
-    const next = edited.filter((job) => job.status !== "done" || history.includes(job));
-    await chrome.storage.local.set({ [QUEUE]: next });
-    const keptIds = new Set(next.map((job) => job.id));
-    for (const old of current) {
-      if (!keptIds.has(old.id)) await deleteArticle(old.id);
-    }
-    const open = next.filter((job) => job.status !== "done" && job.status !== "error").length;
-    await Promise.allSettled([
-      chrome.action.setBadgeText({ text: open ? String(open) : "" }),
-      chrome.action.setBadgeBackgroundColor({ color: "#2c536c" }),
-    ]);
-    return next;
-  });
-  writes = change;
-  return change;
-}
-
-function editJob(id, edit) {
-  return editQueue((queue) => {
-    const current = queue.find((job) => job.id === id);
-    if (!current) return queue;
-    const next = edit(current);
-    return next === current ? queue : queue.map((job) => (job === current ? next : job));
-  });
-}
-
-function setJob(id, status, fields = {}) {
-  return editJob(id, (job) => ({ ...job, status, ...fields }));
-}
-
-function requeue(job) {
-  return {
-    id: job.id,
-    title: job.title,
-    publisher: job.publisher,
-    words: job.words,
-    url: job.url || "",
-    publishDate: job.publishDate || "",
-    addedDate: job.addedDate,
-    status: "queued",
-  };
-}
 
 function hostError(details = "") {
   if (/not found|access.*forbidden|not allowed|failed to start|does not exist/i.test(details)) {
@@ -202,28 +147,6 @@ function makePdf(job, article, settings) {
   });
 }
 
-function todayLocal() {
-  const date = new Date();
-  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
-    .map((part) => String(part).padStart(2, "0")).join("-");
-}
-
-function safeBaseName(job) {
-  const publishDate = job.publishDate || "";
-  const parsed = new Date(publishDate + "T00:00:00Z");
-  const dated = /^\d{4}-\d{2}-\d{2}$/.test(publishDate) && Number.isFinite(parsed.valueOf()) &&
-    parsed.toISOString().slice(0, 10) === publishDate;
-  const stamp = (dated ? publishDate : job.addedDate || todayLocal()).replaceAll("-", "");
-  const cleaned = String(job.title || "").replace(/[<>:"/\\|?*\u0000-\u001f]/g, " ")
-    .replace(/\s+/g, " ").replace(/^[.\s]+|[.\s]+$/g, "");
-  const short = Array.from(cleaned).slice(0, 72).join("").replace(/[.\s]+$/g, "");
-  return "外刊精读/" + stamp + " " + (short || "外刊精读讲义");
-}
-
-function safeFilename(job, ext = "pdf") {
-  return safeBaseName(job) + "." + ext;
-}
-
 function withOffscreen(operation) {
   const task = offscreenOperations.catch(() => {}).then(operation);
   offscreenOperations = task;
@@ -261,23 +184,8 @@ function releaseBlobUrl(url) {
   });
 }
 
-async function trackExtraBlob(url, filename) {
-  const current = (await chrome.storage.local.get(EXTRA_BLOBS))[EXTRA_BLOBS] || {};
-  current[url] = filename;
-  await chrome.storage.local.set({ [EXTRA_BLOBS]: current }).catch(() => {});
-}
-
-async function lookupExtraFilename(url) {
-  const current = (await chrome.storage.local.get(EXTRA_BLOBS))[EXTRA_BLOBS] || {};
-  return current[url] || null;
-}
-
 async function releaseExtraDownload(downloadUrl) {
-  if (!downloadUrl) return;
-  const current = (await chrome.storage.local.get(EXTRA_BLOBS))[EXTRA_BLOBS] || {};
-  if (Object.hasOwn(current, downloadUrl)) {
-    delete current[downloadUrl];
-    await chrome.storage.local.set({ [EXTRA_BLOBS]: current }).catch(() => {});
+  if (await popExtraBlob(downloadUrl)) {
     await releaseBlobUrl(downloadUrl);
   }
 }
@@ -324,7 +232,6 @@ async function settleDownload(id, terminalState) {
 async function recoverQueue() {
   await chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
   const initial = await getQueue();
-  // Migrate any legacy v2.2.1 inline job.article payloads to separate storage keys.
   let migrated = false;
   for (const job of initial) {
     if (job.article && job.status !== "done") {
@@ -347,8 +254,7 @@ async function recoverQueue() {
     });
   });
 
-  // Release any stale extra blob records left across browser restarts.
-  const staleExtras = (await chrome.storage.local.get(EXTRA_BLOBS))[EXTRA_BLOBS] || {};
+  const staleExtras = await getExtraBlobs();
   for (const url of Object.keys(staleExtras)) {
     const [found] = await chrome.downloads.search({ url });
     if (!found || found.state !== "in_progress") {
@@ -405,7 +311,6 @@ async function processJob(job) {
       conflictAction: "uniquify",
       saveAs: false,
     });
-    // Trigger optional sidecar exports (Anki TSV, Markdown, LaTeX source) cleanly.
     for (const extra of extras) {
       const extraName = safeFilename(job, extra.ext);
       try {
@@ -566,72 +471,6 @@ async function enqueue(tabId) {
     if (figure) article.figure = figure;
   }
   return enqueueArticle(article, words, { dedupeUrl: true });
-}
-
-export function parsePastedText(rawTitle, rawText, rawPublisher = "") {
-  const clean = (s) => String(s || "").replace(/\s+/gu, " ").trim();
-  const countWords = (s) => s.match(/[A-Za-z0-9]+(?:[’'-][A-Za-z0-9]+)*/g)?.length || 0;
-  const paragraphs = String(rawText || "").replace(/\r\n?/g, "\n").split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
-  let title = clean(rawTitle).slice(0, 500);
-  const blocks = [];
-  let words = 0;
-  for (const chunk of paragraphs) {
-    if (chunk.startsWith("# ") && !title) {
-      title = clean(chunk.slice(2)).slice(0, 500);
-      continue;
-    }
-    if (/^#{2,6}\s+/.test(chunk)) {
-      const heading = clean(chunk.replace(/^#{2,6}\s+/, ""));
-      if (heading) blocks.push({ type: "heading", text: heading });
-      continue;
-    }
-    const lines = chunk.split("\n").map((l) => l.trim()).filter(Boolean);
-    if (lines.every((l) => l.startsWith(">"))) {
-      const text = clean(lines.map((l) => l.replace(/^>\s?/, "")).join(" "));
-      if (text) {
-        blocks.push({ type: "quote", text, keepSeparate: true });
-        words += countWords(text);
-      }
-      continue;
-    }
-    if (lines.every((l) => /^(?:[-*•]|\d+[.)])\s+/.test(l))) {
-      for (const line of lines) {
-        const match = line.match(/^([-*•]|\d+[.)])\s+(.*)$/);
-        if (!match) continue;
-        const bullet = /^[-*•]$/.test(match[1]) ? "•" : match[1].replace(")", ".");
-        const text = clean(match[2]);
-        if (text) {
-          blocks.push({ type: "list_item", text, bullet, keepSeparate: true });
-          words += countWords(text);
-        }
-      }
-      continue;
-    }
-    const text = clean(lines.join(" "));
-    if (text) {
-      blocks.push({ type: "paragraph", text });
-      words += countWords(text);
-    }
-  }
-  if (!title && blocks.length && blocks[0].type === "paragraph" && countWords(blocks[0].text) <= 18) {
-    const first = blocks.shift();
-    title = first.text;
-    words -= countWords(first.text);
-  }
-  if (!title) title = "英文精读文章";
-  return {
-    article: {
-      manual: true,
-      title,
-      deck: "",
-      publisher: clean(rawPublisher).slice(0, 72) || "粘贴文章",
-      section: "",
-      date: todayLocal(),
-      url: "",
-      blocks,
-    },
-    words,
-  };
 }
 
 async function enqueuePaste(message) {
