@@ -1,0 +1,55 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'docs/images/**'
+      - 'examples/sample.pdf'
+      - 'llms.txt'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Assemble static site
+        run: |
+          mkdir -p _site/images _site/fonts
+          cp site/index.html _site/index.html
+          cp site/fonts/*.woff2 _site/fonts/
+          cp llms.txt _site/llms.txt
+          cp extension/icons/icon.svg _site/icon.svg
+          cp extension/icons/icon-128.png _site/icon-128.png
+          cp examples/sample.pdf _site/sample.pdf
+          cp docs/images/social-preview.png _site/social-preview.png
+          cp docs/images/*.png _site/images/
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

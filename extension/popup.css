@@ -1,6 +1,22 @@
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("fonts/ibm-plex-sans-normal.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("fonts/jetbrains-mono-normal.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 html {
   color-scheme: light;
-  font: 13px/1.55 "Inter", system-ui, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font: 13px/1.55 "IBM Plex Sans", "Noto Sans SC", "Segoe UI Variable Text", "PingFang SC", "Microsoft YaHei UI", sans-serif;
   color: #18181B;
   background: #F7F6F2;
   --bg-canvas: #F7F6F2;
@@ -93,7 +109,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   padding: 7px 9px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  font: 12px/1.48 "Inter", system-ui, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font: 12px/1.48 "IBM Plex Sans", "Noto Sans SC", "Segoe UI Variable Text", "PingFang SC", "Microsoft YaHei UI", sans-serif;
   color: var(--ink);
   background: var(--bg-recess);
   resize: vertical;

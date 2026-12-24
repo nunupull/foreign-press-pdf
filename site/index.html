@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="proof">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Foreign Press PDF — Printable Bilingual Reading Handouts via LaTeX</title>
+  <meta name="description" content="Convert English web articles or pasted text into printable bilingual study-guide PDFs via two-pass LaTeX/Tectonic with page-aligned margin vocabulary, mind maps, and sentence analysis." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Foreign Press PDF — Printable Bilingual Reading Handouts" />
+  <meta property="og:description" content="Two-pass LaTeX/Tectonic bilingual handouts with page-aligned margin vocabulary, structural mind maps, translation lines, and Anki/Markdown exports." />
+  <meta property="og:image" content="https://nunupull.github.io/foreign-press-pdf/social-preview.png" />
+  <meta property="og:url" content="https://nunupull.github.io/foreign-press-pdf/" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://nunupull.github.io/foreign-press-pdf/social-preview.png" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="alternate icon" href="./icon-128.png" />
+  <style>
+    @font-face {
+      font-family: "Newsreader";
+      src: url("./fonts/newsreader-normal.woff2") format("woff2");
+      font-weight: 200 800;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Newsreader";
+      src: url("./fonts/newsreader-italic.woff2") format("woff2");
+      font-weight: 200 800;
+      font-style: italic;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "IBM Plex Sans";
+      src: url("./fonts/ibm-plex-sans-normal.woff2") format("woff2");
+      font-weight: 300 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "JetBrains Mono";
+      src: url("./fonts/jetbrains-mono-normal.woff2") format("woff2");
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root,
+    html[data-theme="proof"] {
+      --bg: #F7F6F2;
+      --surface: #FFFFFF;
+      --recess: #ECE9E1;
+      --ink: #181715;
+      --ink-2: #3F3C37;
+      --muted: #666159;
+      --accent: #C2410C;
+      --accent-soft: rgba(194, 65, 12, 0.08);
+      --rule: rgba(24, 23, 21, 0.11);
+      --rule-strong: rgba(24, 23, 21, 0.24);
+      --sheet-shadow:
+        0 1px 2px rgba(24, 23, 21, 0.05),
+        0 18px 40px -16px rgba(24, 23, 21, 0.14);
+      --font-serif: "Newsreader", "Noto Serif SC", Georgia, serif;
+      --font-sans: "IBM Plex Sans", "Noto Sans SC", "Segoe UI Variable Text", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+      --font-mono: "JetBrains Mono", Consolas, "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #171615;
+      --surface: #201F1D;
+      --recess: #2A2825;
+      --ink: #EDEAE2;
+      --ink-2: #C8C3B8;
+      --muted: #938E84;
+      --accent: #EA6A38;
+      --accent-soft: rgba(234, 106, 56, 0.14);
+      --rule: rgba(237, 234, 226, 0.10);
+      --rule-strong: rgba(237, 234, 226, 0.22);
+      --sheet-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        0 20px 44px -14px rgba(0, 0, 0, 0.5);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button { font-family: inherit; color: inherit; }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0 44px 72px;
+    }
+
+    .masthead {
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      border-bottom: 1.5px solid var(--ink);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+
+    .brand strong {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+    }
+
+    nav a {
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-2);
+      transition: color 140ms ease;
+    }
+
+    nav a:hover { color: var(--ink); }
+
+    nav a.primary {
+      background: var(--accent);
+      color: #FFFFFF;
+      padding: 8px 16px;
+      border-radius: 7px;
+      font-weight: 500;
+    }
+
+    .theme-btn {
+      border: 1px solid var(--rule-strong);
+      background: transparent;
+      color: var(--ink-2);
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .theme-btn:hover { background: var(--recess); color: var(--ink); }
+
+    .hero {
+      padding: 54px 0 50px;
+      display: grid;
+      grid-template-columns: 48fr 52fr;
+      gap: 50px;
+      align-items: center;
+    }
+
+    h1 {
+      margin: 0 0 20px;
+      font-family: var(--font-serif);
+      font-size: clamp(34px, 4.1vw, 46px);
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+
+    .lead {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.76;
+      color: var(--ink-2);
+      max-width: 46ch;
+    }
+
+    .hero-actions {
+      margin: 28px 0 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      padding: 11px 20px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #FFFFFF;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--rule-strong);
+      background: var(--surface);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .btn-secondary:hover { background: var(--recess); }
+
+    .proof-anatomy {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      padding: 24px 26px;
+      box-shadow: var(--sheet-shadow);
+    }
+
+    .proof-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--rule);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .proof-cols {
+      display: grid;
+      grid-template-columns: 62fr 38fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .proof-body-en {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 16px;
+      line-height: 1.68;
+      color: var(--ink);
+    }
+
+    .proof-term {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .proof-body-zh {
+      margin: 10px 0 0;
+      font-size: 13.5px;
+      line-height: 1.7;
+      color: var(--ink-2);
+    }
+
+    .proof-margin {
+      border-left: 1px solid var(--rule-strong);
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .vocab-entry {
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .vocab-entry:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .vocab-word {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .vocab-ipa {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .vocab-def {
+      margin-top: 4px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--ink-2);
+    }
+
+    .stage-section {
+      border-top: 1.5px solid var(--ink);
+      padding: 36px 0 48px;
+    }
+
+    .stage-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stage-bar h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .segmented {
+      display: inline-flex;
+      flex-wrap: wrap;
+      padding: 2px;
+      background: var(--recess);
+      border-radius: 8px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      padding: 6px 13px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(24, 23, 21, 0.1);
+    }
+
+    .proof-viewer {
+      display: grid;
+      grid-template-columns: 68fr 32fr;
+      gap: 32px;
+      align-items: start;
+    }
+
+    .sheet-frame {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: var(--sheet-shadow);
+    }
+
+    .sheet-frame img {
+      width: 100%;
+      display: block;
+    }
+
+    .proof-aside {
+      border-left: 1px solid var(--rule-strong);
+      padding-left: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .proof-aside h3 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .proof-aside p {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.72;
+      color: var(--ink-2);
+    }
+
+    .proof-aside a {
+      align-self: flex-start;
+      margin-top: 6px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      border-bottom: 1px solid var(--accent);
+      padding-bottom: 2px;
+    }
+
+    .principles-section {
+      border-top: 1px solid var(--rule-strong);
+      border-bottom: 1px solid var(--rule);
+      padding: 36px 0;
+    }
+
+    .principles-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 36px;
+      align-items: start;
+    }
+
+    .principle-item {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .p-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+
+    .p-desc {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.72;
+      color: var(--ink-2);
+    }
+
+    footer {
+      padding-top: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    footer a {
+      color: var(--ink);
+      text-decoration: none;
+      border-bottom: 1px solid transparent;
+    }
+
+    footer a:hover { border-bottom-color: var(--rule-strong); }
+
+    @media (max-width: 920px) {
+      .container { padding: 0 22px 56px; }
+      .hero, .proof-cols, .proof-viewer, .principles-grid { grid-template-columns: 1fr; gap: 24px; }
+      .proof-margin, .proof-aside { border-left: none; border-top: 1px solid var(--rule-strong); padding: 16px 0 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="masthead">
+      <a class="brand" href="https://github.com/nunupull/foreign-press-pdf">
+        <svg width="22" height="22" viewBox="0 0 256 256" fill="none" aria-hidden="true">
+          <path d="M 24 62.59 C 24 56.02 27.87 50.91 34.19 49.12 L 103.28 29.59 C 111.17 27.37 116 31.02 116 39.22 L 116 198.43 C 116 203.13 113.23 206.78 108.72 208.06 L 41.81 226.97 C 30.77 230.09 24 224.97 24 213.5 Z" fill="currentColor"/>
+          <path d="M 140 39.22 C 140 31.02 144.83 27.37 152.72 29.59 L 221.81 49.12 C 228.13 50.91 232 56.02 232 62.59 L 232 213.5 C 232 224.97 225.23 230.09 214.19 226.97 L 147.28 208.06 C 142.77 206.78 140 203.13 140 198.43 Z" fill="currentColor" fill-opacity="0.44"/>
+          <path d="M 168 39.35 C 168 36.03 169.95 34.57 173.13 35.51 L 199.13 43.16 C 200.91 43.68 202 45.14 202 46.99 L 202 113.52 C 202 118.78 199.51 119.95 195.46 116.61 L 187.54 110.09 C 185.97 108.8 184.03 108.8 182.46 110.09 L 174.54 116.61 C 170.49 119.95 168 118.78 168 113.52 Z" fill="var(--accent)"/>
+        </svg>
+        <strong>外刊精读 PDF</strong>
+      </a>
+      <nav aria-label="站内导航">
+        <a href="#proofs">讲义样张</a>
+        <a href="#principles">排版机制</a>
+        <a href="https://github.com/nunupull/foreign-press-pdf/blob/main/README.md">中文文档</a>
+        <a href="https://github.com/nunupull/foreign-press-pdf/blob/main/README.en.md">English</a>
+        <button id="theme-toggle" class="theme-btn" type="button">夜读</button>
+        <a class="primary" href="https://github.com/nunupull/foreign-press-pdf/releases/latest">下载 Windows 版</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div>
+        <h1>将英文长文排成<br />可批注的双语精读讲义</h1>
+        <p class="lead">
+          将 Chrome 与 Edge 中的外刊长文或粘贴的英文段落，在本机经两遍 LaTeX 编译为可打印、可手写批注的矢量 PDF，附带同页对齐词汇栏、全文结构图、写作练习与 Anki 生词表。
+        </p>
+        <div class="hero-actions">
+          <a class="btn-primary" href="https://github.com/nunupull/foreign-press-pdf/releases/latest">下载便携安装包 (.zip)</a>
+          <a class="btn-secondary" href="./sample.pdf">查看完整样稿 PDF</a>
+        </div>
+      </div>
+
+      <div class="proof-anatomy" aria-label="同页对齐词汇栏版式示意">
+        <div class="proof-top">
+          <span>A4 / B5 / 3:4 平板版式</span>
+          <span class="mono">Two-Pass Tectonic</span>
+        </div>
+        <div class="proof-cols">
+          <div>
+            <p class="proof-body-en">
+              Municipal planners now treat urban heat islands as an infrastructural
+              <span class="proof-term">bottleneck</span> rather than a seasonal weather
+              <span class="proof-term">anomaly</span>.
+            </p>
+            <p class="proof-body-zh">
+              市政规划者如今将城市热岛效应视为基础设施瓶颈，而非偶发的季节性气候反常。
+            </p>
+          </div>
+          <div class="proof-margin">
+            <div class="vocab-entry">
+              <div class="vocab-word">bottleneck</div>
+              <div class="vocab-ipa mono">/ˈbɒt.əl.nek/</div>
+              <div class="vocab-def">n. 瓶颈；制约整体流转的关键障碍</div>
+            </div>
+            <div class="vocab-entry">
+              <div class="vocab-word">anomaly</div>
+              <div class="vocab-ipa mono">/əˈnɒm.ə.li/</div>
+              <div class="vocab-def">n. 反常现象；偏离常态的样本</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage-section" id="proofs" aria-label="真实生成的三类讲义页">
+      <div class="stage-bar">
+        <h2>真实生成的三类讲义页</h2>
+        <div class="segmented" id="proof-tabs">
+          <button class="active" data-proof="reading" type="button">双语正文与同页词汇</button>
+          <button data-proof="guide" type="button">段落逻辑与写作练习</button>
+          <button data-proof="analysis" type="button">长难句分层拆解</button>
+        </div>
+      </div>
+
+      <div class="proof-viewer">
+        <div class="sheet-frame">
+          <img id="proof-img" src="./images/reading.png" alt="双语正文与同页对齐页边词汇栏样页" />
+        </div>
+        <aside class="proof-aside">
+          <h3 id="proof-title">双语正文与同页对齐词汇</h3>
+          <p id="proof-desc">
+            两遍 LaTeX 实测页高与卡片高度，正文重点以红字标出，右栏优先排入当页出现的生词与英/美统一音标，避免词条整本串页；同时保留原文主图、脚注、列表与引语块。
+          </p>
+          <a href="./sample.pdf">打开完整离线样稿 PDF</a>
+        </aside>
+      </div>
+    </section>
+
+    <section class="principles-section" id="principles" aria-label="排版机制">
+      <div class="principles-grid">
+        <div class="principle-item">
+          <h3 class="p-title">两遍编译对齐当页词汇</h3>
+          <p class="p-desc">第一遍测量正文锚点页码与边栏词卡实际高度，第二遍精确落位当前页词条，最多仅在有余量时承接前页 2 条高优先级词条并加注页码徽标。</p>
+        </div>
+        <div class="principle-item">
+          <h3 class="p-title">手写批注与多纸张版式</h3>
+          <p class="p-desc">内置手写批注大行距、舒适阅读与省纸紧凑三档密度，支持 A4、B5 与 3:4 平板尺寸，按四级至 GRE 四档自由调节词汇密度并自动写入 PDF 书签目录。</p>
+        </div>
+        <div class="principle-item">
+          <h3 class="p-title">本机直连与多格式导出</h3>
+          <p class="p-desc">Windows 发布包内置便携 Python 与 Tectonic，无需配置环境即可一键运行；支持 DeepSeek、OpenAI、Gemini、Claude、Ollama 与 Codex CLI，可同时导出 Anki、Markdown 与 LaTeX 源码。</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div>
+        同系列开源工具：
+        <a href="https://nunupull.github.io/contextflow/">ContextFlow</a> ·
+        <a href="https://nunupull.github.io/subflow/">SubFlow</a> ·
+        <a href="https://nunupull.github.io/cure/">Cure</a> ·
+        <a href="https://nunupull.github.io/meteor-studio/">Meteor Studio</a>
+      </div>
+      <div class="mono">
+        <a href="https://github.com/nunupull/foreign-press-pdf">github.com/nunupull/foreign-press-pdf</a> ·
+        <a href="./llms.txt">llms.txt</a> · MIT
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const PROOFS = {
+      reading: {
+        src: './images/reading.png',
+        alt: '双语正文与同页对齐页边词汇栏样页',
+        title: '双语正文与同页对齐词汇',
+        desc: '两遍 LaTeX 实测页高与卡片高度，正文重点以红字标出，右栏优先排入当页出现的生词与英/美统一音标，避免词条整本串页；同时保留原文主图、脚注、列表与引语块。'
+      },
+      guide: {
+        src: './images/study-guide.png',
+        alt: '讲义复盘页，含带段号的逻辑梳理、汉译英留白练习与彩色思维导图',
+        title: '段落逻辑、思维导图与写作留白',
+        desc: '读完正文后附带按段号索引的全文论证脉络、自适应行高不重叠的矢量结构图，以及预留手写答题线的汉译英巩固练习，适合纸质打印或平板直接手写。'
+      },
+      analysis: {
+        src: './images/analysis.png',
+        alt: '讲义长难句解析页，含颜色图例、分层拆解与置底参考译文',
+        title: '长难句颜色图例与分层拆解',
+        desc: '挑出全文最核心的复杂长句，按主干、修饰与从句层次配统一图例拆解语法结构；写作练习参考译文默认置底防剧透，也可在设置中调整为紧跟题目或隐藏。'
+      }
+    };
+
+    document.querySelectorAll('#proof-tabs button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.proof;
+        const item = PROOFS[key];
+        if (!item) return;
+        document.querySelectorAll('#proof-tabs button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const img = document.getElementById('proof-img');
+        img.src = item.src;
+        img.alt = item.alt;
+        document.getElementById('proof-title').textContent = item.title;
+        document.getElementById('proof-desc').textContent = item.desc;
+      });
+    });
+
+    const themeBtn = document.getElementById('theme-toggle');
+    themeBtn.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'proof' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      themeBtn.textContent = next === 'dark' ? '纸面日间' : '夜读';
+    });
+  </script>
+</body>
+</html>

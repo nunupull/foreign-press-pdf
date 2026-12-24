@@ -57,6 +57,7 @@ def release_files():
         yield from sorted(EXTENSION.glob(suffix))
     for icon_glob in ("*.png", "*.svg"):
         yield from sorted((EXTENSION / "icons").glob(icon_glob))
+    yield from sorted((EXTENSION / "fonts").glob("*.woff2"))
     yield from sorted((ROOT / "host").glob("*.py"))
     yield from (ROOT / "host" / name for name in ("Launcher.cs", "editorial.txt", "edition.sty"))
     yield from (ROOT / "host" / "latex" / name for name in ("main.tex", "reading.sty", "import_article.py"))

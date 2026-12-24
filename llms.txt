@@ -1,0 +1,22 @@
+# Foreign Press PDF
+
+> Open-source Chrome/Edge extension + local Python/LaTeX/Tectonic host that converts English web articles or pasted text into printable bilingual study-guide PDFs with two-pass page-aligned margin vocabulary, mind maps, and sentence analysis.
+
+- Repository: https://github.com/nunupull/foreign-press-pdf
+- Proof Preview: https://nunupull.github.io/foreign-press-pdf/
+- License: MIT
+- Platforms: Windows 10/11 x64 portable bundle (Chrome 116+ / Edge) and cross-platform Python CLI
+
+## Core Architecture
+
+- `extension/`: MV3 Chrome/Edge popup, options page, background queue store, and site-aware article extractor (FT, Bloomberg, WSJ, Economist, NYT, Atlantic, New Yorker, Guardian, Reuters, Nature, Scientific American, Substack, BBC).
+- `host/`: Zero-dependency Python native messaging host, two-pass XeLaTeX/Tectonic typesetting pipeline (`host/latex/main.tex`, `reading.sty`, `edition.sty`), and direct BYOK / Ollama / Codex CLI adapters.
+- Companion exports: Anki `.tsv`, bilingual `.md`, and `.tex` source.
+- Offline test & fixture reproduction: `python host/cli.py tests/fixtures/sample_bundle.json --from-bundle -o examples/sample.pdf`.
+
+## Local-First Ecosystem
+
+- ContextFlow: https://github.com/nunupull/contextflow
+- SubFlow: https://github.com/nunupull/subflow
+- Cure: https://github.com/nunupull/cure
+- Meteor Studio: https://github.com/nunupull/meteor-studio

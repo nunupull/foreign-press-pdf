@@ -2,7 +2,7 @@
   <img src="extension/icons/icon-128.png" width="72" height="72" alt="">
   <h1>外刊精读 PDF</h1>
   <p>把 Chrome / Edge 中的英文长文或粘贴文本，排成可以打印、批注和复习的中英双语精读讲义。</p>
-  <p><a href="https://github.com/nunupull/foreign-press-pdf/releases/latest">下载 Windows 版</a> · <a href="examples/sample.pdf">查看完整样稿</a> · <a href="#快速安装">快速安装</a> · <a href="#支持的模型接口">支持的模型接口</a></p>
+  <p><a href="https://nunupull.github.io/foreign-press-pdf/">在线样张预览</a> · <a href="https://github.com/nunupull/foreign-press-pdf/releases/latest">下载 Windows 版</a> · <a href="examples/sample.pdf">查看完整样稿</a> · <a href="README.en.md">English</a> · <a href="#快速安装">快速安装</a></p>
 </div>
 
 <table>
