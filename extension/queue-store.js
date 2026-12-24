@@ -40,7 +40,7 @@ export function editQueue(edit) {
     const open = next.filter((job) => job.status !== "done" && job.status !== "error").length;
     await Promise.allSettled([
       chrome.action.setBadgeText({ text: open ? String(open) : "" }),
-      chrome.action.setBadgeBackgroundColor({ color: "#2c536c" }),
+      chrome.action.setBadgeBackgroundColor({ color: "#C2410C" }),
     ]);
     return next;
   });

@@ -313,6 +313,9 @@ test("UI stylesheets enforce >= 12px font size, zero rem units, and scripts avoi
   for (const cssFile of ["extension/popup.css", "extension/options.css"]) {
     const css = readFileSync(resolve(cssFile), "utf8");
     assert.equal(/\b\d+(?:\.\d+)?rem\b/i.test(css), false, `${cssFile} must not use rem units`);
+    assert.match(css, /#F7F6F2/i, `${cssFile} uses warm mineral paper canvas`);
+    assert.match(css, /#C2410C/i, `${cssFile} uses Venetian burnt terracotta accent`);
+    assert.match(css, /tabular-nums/, `${cssFile} locks tabular figures`);
     for (const match of css.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/gi)) {
       const px = Number(match[1]);
       assert.ok(px >= 12, `${cssFile} has font-size ${px}px (< 12px minimum)`);
@@ -323,4 +326,48 @@ test("UI stylesheets enforce >= 12px font size, zero rem units, and scripts avoi
     assert.equal(/\b(?:innerHTML|outerHTML|insertAdjacentHTML|eval)\b/.test(js), false, `unsafe sink in ${name}`);
     assert.equal(/\bnew\s+Function\b/.test(js), false, `new Function in ${name}`);
   }
+});
+
+test("compiled 2D icons, adaptive light-header brand SVG, and copyright promo filter remain intact", () => {
+  for (const size of [16, 32, 48, 128]) {
+    const png = readFileSync(resolve(`extension/icons/icon-${size}.png`));
+    assert.deepEqual(Array.from(png.subarray(0, 8)), [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  }
+  const svg = readFileSync(resolve("extension/icons/icon.svg"), "utf8");
+  assert.match(svg, /<svg\b/);
+  assert.match(svg, /<path\b/);
+  assert.equal(/<(?:rect|circle|ellipse|line)\b/i.test(svg), false);
+
+  const popupHtml = readFileSync(resolve("extension/popup.html"), "utf8");
+  const optionsHtml = readFileSync(resolve("extension/options.html"), "utf8");
+  assert.match(popupHtml, /class="brand-mark"[\s\S]*fill="currentColor"/);
+  assert.match(optionsHtml, /class="brand-mark"[\s\S]*fill="currentColor"/);
+  for (const id of ["generate", "toggle-paste", "paste-panel", "jobs", "check"]) {
+    assert.ok(popupHtml.includes(`id="${id}"`), `popup.html missing #${id}`);
+  }
+  for (const id of ["settings-form", "preset", "save", "reset"]) {
+    assert.ok(optionsHtml.includes(`id="${id}"`), `options.html missing #${id}`);
+  }
+
+  // Verify \u00a9 escape in publisherPromo continues pruning copyright footer lines cleanly.
+  const copySign = String.fromCharCode(0xa9);
+  const doc = new MiniDocument("Copyright Filter Regression");
+  doc.head.append(new MiniElement("meta", { property: "og:type", content: "article" }));
+  const article = new MiniElement("article").append(
+    new MiniElement("h1").append("Grid Storage Costs Fall Across Regional Power Markets"),
+    new MiniElement("p").append(
+      "Utility operators deployed four gigawatts of four-hour lithium iron phosphate battery banks along transmission bottlenecks this summer, trimming evening gas peaking dispatch across industrial load zones.",
+    ),
+    new MiniElement("p").append(
+      "Grid planners reported that co-located solar and storage auctions cleared at record low capacity prices after interconnection queues shifted toward brownfield substation sites with existing high-voltage transformers.",
+    ),
+    new MiniElement("p").append(
+      "Regional system dispatchers noted that fast frequency response from inverter-based storage assets reduced reserve procurement expenses by eighteen percent during autumn wind ramps across coastal corridors.",
+    ),
+    new MiniElement("p").append(`Copyright ${copySign} The Financial Times Limited 2026. All rights reserved.`),
+  );
+  doc.body.append(new MiniElement("main").append(article));
+  const extracted = withMiniDom(doc, "https://example.com/energy", () => extractArticle("https://example.com/energy"));
+  assert.equal(extracted.ok, true, extracted.message);
+  assert.equal(extracted.article.blocks.length, 3);
 });

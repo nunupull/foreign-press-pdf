@@ -1,30 +1,37 @@
-:root {
+html {
   color-scheme: light;
-  font: 13.5px/1.55 system-ui, "Segoe UI", "Microsoft YaHei", sans-serif;
-  color: #203444;
-  background: #f5f8fa;
-  --ink: #203444;
-  --muted: #506475;
-  --line: #dbe5ec;
-  --accent: #2c536c;
-  --accent-hover: #20465e;
-  --ok: #2a6548;
-  --danger: #9b352d;
+  font: 13.5px/1.55 "Inter", system-ui, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #18181B;
+  background: #F7F6F2;
+  --bg-canvas: #F7F6F2;
+  --bg-surface: #FFFFFF;
+  --bg-recess: #FAF9F6;
+  --ink: #18181B;
+  --muted: #52525B;
+  --line: rgba(24, 24, 27, 0.12);
+  --line-strong: rgba(24, 24, 27, 0.18);
+  --accent: #C2410C;
+  --accent-hover: #9A3412;
+  --accent-soft: rgba(194, 65, 12, 0.08);
+  --ok: #15803D;
+  --danger: #B91C1C;
 }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; padding: 28px 16px 48px; }
+body { margin: 0; padding: 28px 16px 52px; background: var(--bg-canvas); color: var(--ink); }
 main { max-width: 680px; margin: 0 auto; }
 
-.masthead { display: flex; gap: 13px; align-items: center; margin-bottom: 18px; }
-h1 { margin: 0; font-size: 19px; }
+.masthead { display: flex; gap: 12px; align-items: center; margin-bottom: 18px; }
+.brand-mark { color: #24211D; flex-shrink: 0; display: block; }
+h1 { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: -0.015em; color: var(--ink); }
+
 .crash-banner {
   margin-bottom: 14px;
   padding: 10px 14px;
-  border: 1px solid #e4c2be;
-  border-radius: 8px;
-  background: #fdf4f3;
+  border: 1px solid rgba(185, 28, 28, 0.25);
+  border-radius: 10px;
+  background: #FEF2F2;
   color: var(--danger);
   font-size: 12.5px;
   display: flex;
@@ -37,14 +44,21 @@ h1 { margin: 0; font-size: 19px; }
 
 form { display: grid; gap: 14px; }
 .card {
-  padding: 16px 18px;
+  padding: 18px 20px;
   border: 1px solid var(--line);
-  border-radius: 9px;
-  background: #fff;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  box-shadow: 0 1px 3px rgba(24, 24, 27, 0.04);
   display: grid;
   gap: 12px;
 }
-.card h2 { margin: 0; font-size: 14.5px; color: var(--accent); }
+.card h2 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--accent);
+}
 
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
@@ -54,15 +68,24 @@ form { display: grid; gap: 14px; }
 .field label { font-size: 12.5px; font-weight: 600; color: var(--ink); }
 input[type="text"], input[type="url"], input[type="password"], select {
   width: 100%;
-  padding: 7px 9px;
+  padding: 7px 10px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 8px;
   font: inherit;
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
-  background: #fbfdff;
+  background: var(--bg-recess);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+input[type="text"]:focus,
+input[type="url"]:focus,
+input[type="password"]:focus,
+select:focus {
+  background: var(--bg-surface);
+  border-color: var(--accent);
 }
 input:focus-visible, select:focus-visible, button:focus-visible {
-  outline: 2px solid #285b7d;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .secret-row { display: flex; gap: 8px; }
@@ -70,36 +93,61 @@ input:focus-visible, select:focus-visible, button:focus-visible {
 .hint { margin: 0; color: var(--muted); font-size: 12px; }
 
 .checks { display: grid; gap: 8px; }
-.check { display: flex; gap: 8px; align-items: center; font-size: 13px; cursor: pointer; }
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
 code {
-  padding: 0 4px;
+  padding: 1px 5px;
   border-radius: 4px;
-  background: #eef3f7;
+  border: 1px solid var(--line);
+  background: var(--bg-recess);
+  font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 button { font: inherit; cursor: pointer; }
 button[disabled] { cursor: default; opacity: 0.6; }
 .primary {
-  padding: 8px 18px;
+  padding: 8.5px 18px;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: 8px;
   background: var(--accent);
-  color: #fff;
+  color: #FFFFFF;
   font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(24, 24, 27, 0.08);
+  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1), transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .primary:hover:not([disabled]) { background: var(--accent-hover); }
+.primary:active:not([disabled]) { transform: scale(0.99); }
 .secondary {
-  padding: 6px 12px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: #f5f8fa;
+  padding: 6.5px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--bg-surface);
   color: var(--ink);
   font-size: 12.5px;
+  font-weight: 500;
   white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease;
 }
-.secondary:hover:not([disabled]) { background: #e8f0f5; }
-.link { border: 0; background: transparent; color: var(--muted); font-size: 12.5px; padding: 6px 4px; }
+.secondary:hover:not([disabled]) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.link {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  padding: 6px 4px;
+}
 .link:hover { color: var(--accent); text-decoration: underline; }
 
 .inline-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
@@ -111,6 +159,11 @@ button[disabled] { cursor: default; opacity: 0.6; }
   flex-wrap: wrap;
 }
 .footer-left { display: flex; gap: 12px; align-items: center; }
-.status { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.status {
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
 .status[data-state="ok"] { color: var(--ok); }
 .status[data-state="error"] { color: var(--danger); }

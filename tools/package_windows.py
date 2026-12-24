@@ -55,7 +55,8 @@ def release_files():
     yield Path(__file__).resolve()
     for suffix in ("*.js", "*.html", "*.css", "manifest.json"):
         yield from sorted(EXTENSION.glob(suffix))
-    yield from sorted((EXTENSION / "icons").glob("*.png"))
+    for icon_glob in ("*.png", "*.svg"):
+        yield from sorted((EXTENSION / "icons").glob(icon_glob))
     yield from sorted((ROOT / "host").glob("*.py"))
     yield from (ROOT / "host" / name for name in ("Launcher.cs", "editorial.txt", "edition.sty"))
     yield from (ROOT / "host" / "latex" / name for name in ("main.tex", "reading.sty", "import_article.py"))
