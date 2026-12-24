@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
       - name: Syntax check extension and tooling scripts
         run: |
           for f in extension/*.js scripts/*.mjs; do
@@ -43,4 +43,4 @@ jobs:
       - name: Compile native messaging launcher
         shell: pwsh
         run: |
-          & "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /platform:anycpu /optimize+ /out:host/reading-pdf-host.exe host/Launcher.cs
+          & "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /platform:anycpu /optimize+ /out:host\reading-pdf-host.exe host\Launcher.cs
