@@ -216,6 +216,46 @@ class SettingsAndProviderTests(unittest.TestCase):
         self.assertFalse(reply["ok"])
         self.assertNotIn("sk-topsecret-999999", json.dumps(reply))
 
+    def test_native_host_exits_cleanly_while_stdin_stays_open(self):
+        """Regression test: watch_disconnect must not trigger _enter_buffered_busy on Python 3.14 shutdown."""
+        import subprocess
+        req = json.dumps({
+            "action": "check",
+            "settings": {
+                "preset": "custom",
+                "backend": "openai",
+                "base_url": "file:///bad",
+                "model": "demo",
+            },
+        }).encode("utf-8")
+        proc = subprocess.Popen(
+            [sys.executable, "-B", str(HOST_DIR / "native_host.py")],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        try:
+            proc.stdin.write(struct.pack("<I", len(req)) + req)
+            proc.stdin.flush()
+            hdr = proc.stdout.read(4)
+            self.assertEqual(len(hdr), 4)
+            length = struct.unpack("<I", hdr)[0]
+            reply = json.loads(proc.stdout.read(length).decode("utf-8"))
+            self.assertFalse(reply["ok"])
+            # Process must exit cleanly with code 0 even before browser closes stdin.
+            rc = proc.wait(timeout=5)
+            stderr = proc.stderr.read().decode("utf-8", errors="replace")
+            self.assertEqual(rc, 0, stderr)
+            self.assertNotIn("Fatal Python error", stderr)
+        finally:
+            try:
+                proc.stdin.close()
+            except OSError:
+                pass
+            if proc.poll() is None:
+                proc.kill()
+            proc.wait(timeout=5)
+
 
 class PipelineAndLayoutTests(unittest.TestCase):
     def test_normalize_definition_en(self):

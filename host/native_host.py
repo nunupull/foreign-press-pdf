@@ -53,10 +53,15 @@ def update(stage, **details):
 
 
 def watch_disconnect(cancel_event):
-    """Signal cancellation when the browser closes stdin (disconnect/cancel/shutdown)."""
+    """Signal cancellation when the browser closes stdin (disconnect/cancel/shutdown).
+
+    Reads the raw OS file descriptor via os.read() rather than sys.stdin.buffer.read()
+    so the daemon thread never holds CPython's BufferedReader lock across interpreter shutdown.
+    """
     try:
+        fd = sys.stdin.fileno()
         while True:
-            chunk = sys.stdin.buffer.read(1)
+            chunk = os.read(fd, 1)
             if not chunk:
                 cancel_event.set()
                 return
