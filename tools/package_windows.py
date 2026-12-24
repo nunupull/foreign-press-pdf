@@ -100,9 +100,15 @@ def build(destination, cache, compiler):
                 "host/reading-pdf-host.exe",
                 "host/python/LICENSE.txt",
                 "host/LICENSE-Tectonic.txt",
+                "host/compiler.py",
+                "host/diagnostics.py",
+                "host/enrichment.py",
                 "host/providers.py",
                 "host/settings.py",
+                "extension/crash-net.js",
                 "extension/options.html",
+                "extension/paste.js",
+                "extension/queue-store.js",
             )
             if release.testzip() or not all(prefix + file in release.namelist() for file in required):
                 raise SystemExit("Release archive verification failed")

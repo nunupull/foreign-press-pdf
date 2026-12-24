@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
 
 jobs:
@@ -16,20 +17,24 @@ jobs:
       - name: Run host unit tests
         run: python -m unittest discover -s tests -v
 
-  test-extension:
+  test-extension-and-governance:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Syntax check extension scripts
+      - name: Syntax check extension and tooling scripts
         run: |
-          for f in extension/*.js; do
+          for f in extension/*.js scripts/*.mjs; do
             node --check "$f"
           done
       - name: Run extension unit tests
         run: node --test tests/test_extension.mjs
+      - name: Run 10x hot-path performance benchmarks
+        run: node scripts/bench-hotpaths.mjs
+      - name: Run release and complexity ratchet gate
+        run: node scripts/check-release.mjs
 
   build-launcher:
     runs-on: windows-latest
