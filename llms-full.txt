@@ -1,0 +1,83 @@
+# Foreign Press PDF (外刊精读 PDF) — Full Technical Context (`llms-full.txt`)
+
+> Open-source (MIT) Chrome and Microsoft Edge Manifest V3 extension + zero-dependency local Python native messaging host + two-pass XeLaTeX/Tectonic typesetting engine (`v2.3.0` source / `v2.2.1` latest Windows portable binary). Turns English long-form web articles or pasted Markdown/plain text into printable bilingual study-guide PDFs with same-page margin vocabulary, TikZ mind maps, writing practice lines, layered sentence breakdowns, and companion Anki `.tsv` / `.md` / `.tex` exports.
+
+## Canonical Endpoints
+- Online Proof Preview: https://nunupull.github.io/foreign-press-pdf/
+- Concise Index (`llms.txt`): https://nunupull.github.io/foreign-press-pdf/llms.txt
+- Sample Handout PDF: https://nunupull.github.io/foreign-press-pdf/sample.pdf
+- GitHub Repository: https://github.com/nunupull/foreign-press-pdf
+- Latest Windows Portable Release: https://github.com/nunupull/foreign-press-pdf/releases/latest
+- Ecosystem Root Hub: https://nunupull.github.io/
+
+---
+
+## 1. Structural Problem & Comparison
+
+Studying long-form journalism and essays (*Financial Times*, *The Economist*, *Bloomberg*, *WSJ*, *NYT*, *The Atlantic*, *The New Yorker*, *Nature*, *Scientific American*, *Substack*) on paper or a tablet exposes three structural shortcomings:
+1. Browser Print-to-PDF includes navigation noise and cannot produce bilingual text or margin glossaries.
+2. Continuous side-column layouts cause dense opening pages to push vocabulary onto subsequent pages, breaking spatial alignment between text and annotations.
+3. Manual copy-paste into word processors is slow and loses consistent terminology, IPA accents, and review exercises.
+
+| Dimension | Browser Print-to-PDF | Generic Web Clippers | Manual Word / Docs Layout | Foreign Press PDF |
+| --- | --- | --- | --- | --- |
+| Bilingual print & tablet layout | Single-language webpage dump | Screen HTML reflow | Manual formatting | Two-pass XeLaTeX/Tectonic in A4, B5, and 3:4 tablet formats across 3 density presets (handwriting, balanced, compact) |
+| Same-page margin vocabulary | None | End-of-article list or none | Manual side boxes that drift | Two-pass `\zsavepos` height measurement keeps current-page terms first; caps carry-over at 2 high-priority cards with `P<page>` badges |
+| Terminology & IPA consistency | N/A | Isolated paragraph prompts | Manual checking | Full-article brief, register, terminology glossary, and US/UK IPA locked in byte-identical `shared_prefix` for Prefix Cache |
+| Study appendix & open exports | Static PDF only | Bookmark / clip | Manual flashcards & diagrams | Auto-measured TikZ Bezier mind map, paragraph logic summary, writing lines, layered sentence analysis, plus Anki `.tsv`, `.md`, `.tex` |
+| Local execution & BYOK | Local browser | Cloud account/paywall | Manual local work | Zero-dependency Python host + BYOK (DeepSeek, OpenAI, Gemini, Claude, OpenRouter, SiliconFlow), local Ollama (no CORS setup), or Codex CLI |
+
+---
+
+## 2. Core Architecture & Verified ADRs
+
+- **Repository Layout**:
+  - `extension/`: MV3 Chrome/Edge popup, options, background queue (`extension/background.js`, `extension/queue-store.js`), offscreen downloader (`extension/download.js`), and self-contained article extractor (`extension/extract.js`).
+  - `host/`: Zero-dependency Python 3.10+ native messaging host, CLI (`host/cli.py`), provider adapters (`host/providers.py`), two-pass layout solver (`host/layout.py`, `host/compiler.py`), LaTeX templates (`host/latex/main.tex`, `reading.sty`, `edition.sty`), and C# native launcher (`host/Launcher.cs`).
+  - `tests/`: Python unit tests (`tests/test_host.py`), Node extension & mini-DOM extractor tests (`tests/test_extension.mjs`), and offline sample bundle (`tests/fixtures/sample_bundle.json`).
+
+- **ADR 0001 — Two-Pass Sidebar Pagination & Self-Measuring TikZ Mind Map**:
+  - Draft Pass 1 (`draft=True`, Tectonic `-r 0`) records each term's true paragraph page (`reading-positions.txt`) and vocabulary card height (`reading-cards.txt`) using `\zsavepos` and `\vbox`.
+  - `sidebar_pages` packs current-page entries first in descending importance; only when used page height is `< 92%` of capacity does it carry over at most `2` high-priority (`importance >= 4`) overflow cards from the immediately preceding page via `\EditionSetBadge{P<n>}` (keeping `\EditionVocab` within LaTeX's 9-parameter limit and avoiding non-portable `\pdfstrcmp`).
+  - Measures branch capsules and leaf widths outside `\tikzpicture` via `\savebox`, anchoring parent branches at vertical midpoints with smooth cubic Bezier curves and hollow circular anchors to prevent double-line overlap. `should_retry_tectonic_online` automatically fetches missing `.sty`/font assets (such as `tikz.sty`) on first run.
+
+- **ADR 0002 — Self-Contained Subtree-Pruning Extractor, Prefix Cache & Queue Generation Lock**:
+  - Consolidates 15 press site rules into declarative `SITE_PROFILES` inside `extractArticle` (strict MV3 `executeScript` serialization with zero external imports), narrows ad selectors to exact token boundaries (`ad-` / `ad` / `-ad`) so `lead-paragraph` / `read-more` are never stripped, and normalizes container references to `Element | null`.
+  - Top-down subtree pruning + `WeakMap` visibility caching + leaf-text fast path achieves `P50 ~7.5 ms` on a `3,192`-node `10x` long-form article DOM; native `Uint8Array.fromBase64` cuts `10 MB` PDF chunk decoding from `> 1.1 s` to `P50 ~5 ms`.
+  - Converges background queue concurrency to an explicit discriminated union `{ phase: "idle" } | { phase: "draining", wakePending, run: { jobId, genId, port, cancelled } }`, rejecting stale Native Messaging events via `isActiveRun(jobId, genId)`.
+  - Freezes `shared_prefix` byte-identically across batches for server-side Prefix Cache hits and defaults `gemini-2.5-flash*` to `thinkingConfig: {"thinkingBudget": 0}` with HTTP `400` auto-strip fallback.
+
+---
+
+## 3. Supported Providers & Usage
+
+### Model Presets
+- DeepSeek (`deepseek-chat`), OpenAI (`gpt-4.1-mini`), Google Gemini (`gemini-2.5-flash`), Anthropic Claude (`claude-sonnet-4-5`), OpenRouter, SiliconFlow, Custom OpenAI/Gemini/Anthropic endpoint, local Ollama (`http://127.0.0.1:11434/v1`, `qwen3:8b`, no `OLLAMA_ORIGINS` required), and local logged-in Codex CLI.
+
+### Windows Portable Install & CLI Usage
+1. Extract `foreign-press-pdf-*-chrome-win64.zip` from https://github.com/nunupull/foreign-press-pdf/releases/latest (bundles portable Python & Tectonic).
+2. Double-click `setup-win.cmd` to register Chrome & Edge Native Messaging host without admin rights.
+3. Load unpacked `extension/` in Chrome or Edge and configure a provider in Settings.
+
+```powershell
+# Generate from local Markdown/text via CLI
+python .\host\cli.py article.md -o out.pdf --preset deepseek --level ielts --accent us --density standard --anki --markdown
+
+# Offline zero-API sample reproduction
+python .\host\cli.py .\tests\fixtures\sample_bundle.json --from-bundle -o .\examples\sample.pdf
+
+# Run tests & release gate
+python -m unittest discover -s tests -v
+node --test tests/test_extension.mjs
+node scripts/check-release.mjs
+```
+
+---
+
+## 4. Sibling Local-First Tools (nunupull.github.io)
+- Portfolio Hub: https://nunupull.github.io/ (Index: https://nunupull.github.io/llms.txt)
+- ContextFlow (Document-Aware Bilingual Web Reading & Local Wordbook): https://github.com/nunupull/contextflow
+- SubFlow (Web Video Live ASR & Bilingual Subtitles): https://github.com/nunupull/subflow
+- OrthoScan (Offline Physical-Optics Document Scanner to ~34 KB MRC PDF): https://github.com/nunupull/ortho-scan
+- Cure (Local-First `node:sqlite` + Yjs Spatial Canvas & Manuscript Writer): https://github.com/nunupull/cure
+- Meteor Studio (32-Stage Web Audio PEQ & Loudness-Matched Blind Test): https://github.com/nunupull/meteor-studio

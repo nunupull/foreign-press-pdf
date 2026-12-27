@@ -2,7 +2,7 @@
   <img src="extension/icons/icon-128.png" width="72" height="72" alt="">
   <h1>外刊精读 PDF</h1>
   <p>把 Chrome / Edge 中的英文长文或粘贴文本，排成可以打印、批注和复习的中英双语精读讲义。</p>
-  <p><a href="https://nunupull.github.io/foreign-press-pdf/">在线样张预览</a> · <a href="https://github.com/nunupull/foreign-press-pdf/releases/latest">下载 Windows 版</a> · <a href="examples/sample.pdf">查看完整样稿</a> · <a href="README.en.md">English</a> · <a href="#快速安装">快速安装</a></p>
+  <p><a href="https://nunupull.github.io/foreign-press-pdf/">在线样张预览</a> · <a href="https://github.com/nunupull/foreign-press-pdf/releases/latest">下载 Windows 版</a> · <a href="examples/sample.pdf">查看完整样稿</a> · <a href="README.en.md">English</a> · <a href="./llms.txt">llms.txt</a> · <a href="#快速安装">快速安装</a></p>
 </div>
 
 <table>
@@ -107,6 +107,19 @@ python .\tools\package_windows.py
 python -m unittest discover -s tests -v
 node --test tests/test_extension.mjs
 ```
+
+## 协同工作流工具
+
+本项目属于一套职责单一、本地优先、基于开放明文格式（`.md`、`.tsv`、`.srt`、`.pdf`、`.canvas`）衔接的个人开源工具链（完整总索引见 [nunupull.github.io](https://nunupull.github.io/)）：
+
+| 使用场景 | 项目 | 衔接方式 |
+| --- | --- | --- |
+| 在线外文网页精读 | [ContextFlow](https://github.com/nunupull/contextflow) | 全文语境双语翻译、公式保留、单击原位留痕与本地生词本 |
+| 观看外语公开课与访谈 | [SubFlow](https://github.com/nunupull/subflow) | 无字幕视频实时转写、碎轴自动字幕按句意重断句与本地音视频多格式字幕导出 |
+| 打印或平板批注外刊 | **外刊精读 PDF**（本仓库） | 将英文长文排成带当页对齐词汇栏、结构图与长难句解析的双语 LaTeX 精读讲义 |
+| 纸质文献与板书离线光学扫描 | [OrthoScan](https://github.com/nunupull/ortho-scan) | 零依赖物理光学三维透视寻边、曲面展平、泊松消影与红蓝批注光谱分墨，直出 `~34 KB/页` 可检索 MRC PDF |
+| 文献摘录、白板理结构与长文成稿 | [Cure](https://github.com/nunupull/cure) | 基于本机 `node:sqlite` 与 Yjs 的二维白板与连续长文双向同步写作应用 |
+| 桌面耳机声学调音与盲测 | [Meteor Studio](https://github.com/nunupull/meteor-studio) | 32 段双精度 PEQ、响度对齐盲测与 Equalizer APO 全局桥接工具 |
 
 ## 许可证
 

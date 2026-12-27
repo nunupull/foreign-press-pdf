@@ -12,8 +12,88 @@
   <meta property="og:url" content="https://nunupull.github.io/foreign-press-pdf/" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://nunupull.github.io/foreign-press-pdf/social-preview.png" />
+  <link rel="canonical" href="https://nunupull.github.io/foreign-press-pdf/" />
+  <link rel="alternate" type="text/plain" title="LLM Summary (llms.txt)" href="https://nunupull.github.io/foreign-press-pdf/llms.txt" />
+  <link rel="alternate" type="text/plain" title="LLM Full Reference (llms-full.txt)" href="https://nunupull.github.io/foreign-press-pdf/llms-full.txt" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="alternate icon" href="./icon-128.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "Foreign Press PDF",
+        "alternateName": "外刊精读 PDF 双语学习讲义排版工具",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Windows 10/11 x64 (Chrome/Edge + Portable Python/Tectonic), Cross-platform Python CLI",
+        "softwareVersion": "2.3.0",
+        "url": "https://nunupull.github.io/foreign-press-pdf/",
+        "downloadUrl": "https://github.com/nunupull/foreign-press-pdf/releases/latest",
+        "installUrl": "https://github.com/nunupull/foreign-press-pdf/releases/latest",
+        "codeRepository": "https://github.com/nunupull/foreign-press-pdf",
+        "license": "https://opensource.org/licenses/MIT",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "screenshot": "https://nunupull.github.io/foreign-press-pdf/social-preview.png",
+        "description": "Open-source Chrome/Edge extension and zero-dependency local Python + XeLaTeX/Tectonic host that converts English long-form web articles or pasted text into printable bilingual study-guide PDFs with two-pass page-aligned margin vocabulary, TikZ mind maps, and layered sentence analysis.",
+        "featureList": [
+          "Two-pass LaTeX/Tectonic zsavepos height measurement keeping margin vocabulary anchored to the exact source page",
+          "Site-aware declarative DOM pruning extractor for 15 major English press outlets (~7.5 ms P50 on 3,192-node 10x DOM)",
+          "Full-article terminology glossary and US/UK IPA lock inside byte-identical Prefix Cache system prompts",
+          "Self-measuring TikZ Bezier mind map, paragraph logic summary, writing lines, and layered difficult-sentence analysis",
+          "Companion exports to Anki .tsv, bilingual Markdown .md, and LaTeX .tex with BYOK, Ollama, or Codex CLI"
+        ],
+        "author": {
+          "@type": "Person",
+          "name": "nunupull",
+          "url": "https://github.com/nunupull"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How does Foreign Press PDF keep margin vocabulary aligned to the current page?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Pass 1 measures exact paragraph page numbers and vocabulary card heights via zsavepos; Pass 2 places current-page terms first and carries over at most 2 high-priority cards from the previous page tagged with explicit P-page badges."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I need to install TeX Live or Python separately on Windows?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. The Windows x64 portable release ZIP bundles portable Python and Tectonic so you only extract the archive and double-click setup-win.cmd."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does local Ollama require OLLAMA_ORIGINS=* when used with Foreign Press PDF?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Model requests originate from the local Python host directly rather than browser scripts, so local Ollama works immediately without CORS configuration."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "生成精读 PDF 时可以同步导出 Anki 生词表和 Markdown 吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "可以。在设置或 CLI 参数中开启附带导出后，每次生成 PDF 讲义都会同步生成 Anki .tsv 生词表、双语对照 .md 以及完整 .tex 源码。"
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
   <style>
     @font-face {
       font-family: "Newsreader";
@@ -578,14 +658,17 @@
     <footer>
       <div>
         同系列开源工具：
+        <a href="https://nunupull.github.io/">全部工具总览</a> ·
         <a href="https://nunupull.github.io/contextflow/">ContextFlow</a> ·
         <a href="https://nunupull.github.io/subflow/">SubFlow</a> ·
+        <a href="https://nunupull.github.io/ortho-scan/">OrthoScan</a> ·
         <a href="https://nunupull.github.io/cure/">Cure</a> ·
         <a href="https://nunupull.github.io/meteor-studio/">Meteor Studio</a>
       </div>
       <div class="mono">
         <a href="https://github.com/nunupull/foreign-press-pdf">github.com/nunupull/foreign-press-pdf</a> ·
-        <a href="./llms.txt">llms.txt</a> · MIT
+        <a href="./llms.txt">llms.txt</a> ·
+        <a href="./llms-full.txt">llms-full.txt</a> · MIT
       </div>
     </footer>
   </div>

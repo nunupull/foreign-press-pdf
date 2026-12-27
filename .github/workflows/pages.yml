@@ -8,6 +8,7 @@ on:
       - 'docs/images/**'
       - 'examples/sample.pdf'
       - 'llms.txt'
+      - 'llms-full.txt'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -36,6 +37,7 @@ jobs:
           cp site/index.html _site/index.html
           cp site/fonts/*.woff2 _site/fonts/
           cp llms.txt _site/llms.txt
+          cp llms-full.txt _site/llms-full.txt
           cp extension/icons/icon.svg _site/icon.svg
           cp extension/icons/icon-128.png _site/icon-128.png
           cp examples/sample.pdf _site/sample.pdf
